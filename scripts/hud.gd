@@ -1,0 +1,327 @@
+class_name GloamHUD
+extends Control
+
+signal start_pressed
+signal pause_pressed
+signal resume_pressed
+signal restart_pressed
+signal menu_pressed
+signal upgrade_chosen(index: int)
+signal music_toggled
+
+const FONT = preload("res://assets/fonts/NotoSansSC-UI.ttf")
+
+var state: String = "menu"
+var chinese: bool = true
+var data: Dictionary = {}
+var _button_regions: Array[Dictionary] = []
+var _pointer_position := Vector2(-10000.0, -10000.0)
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	set_process_input(true)
+
+
+func set_state(next_state: String) -> void:
+	state = next_state
+	queue_redraw()
+
+
+func update_data(next_data: Dictionary) -> void:
+	data = next_data
+	queue_redraw()
+
+
+func toggle_language() -> void:
+	chinese = not chinese
+	queue_redraw()
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion:
+		_pointer_position = event.position
+		queue_redraw()
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		_pointer_position = event.position
+		queue_redraw()
+		if event.pressed and activate_at(event.position):
+			get_viewport().set_input_as_handled()
+		return
+
+
+func activate_at(point: Vector2) -> bool:
+	for button in _button_regions:
+		if button["rect"].has_point(point):
+			_activate(str(button["id"]))
+			return true
+	return false
+
+
+func _activate(button_id: String) -> void:
+	match button_id:
+		"start":
+			start_pressed.emit()
+		"pause":
+			pause_pressed.emit()
+		"resume":
+			resume_pressed.emit()
+		"restart", "play_again":
+			restart_pressed.emit()
+		"menu":
+			menu_pressed.emit()
+		"language":
+			toggle_language()
+		"music":
+			music_toggled.emit()
+		"upgrade_0":
+			upgrade_chosen.emit(0)
+		"upgrade_1":
+			upgrade_chosen.emit(1)
+		"upgrade_2":
+			upgrade_chosen.emit(2)
+
+
+func _draw() -> void:
+	_button_regions.clear()
+	var size := get_rect().size
+	if size.x < 100.0 or size.y < 100.0:
+		size = get_viewport_rect().size
+	match state:
+		"menu":
+			_draw_menu(size)
+		"playing":
+			_draw_game_hud(size)
+		"upgrade":
+			_draw_upgrade(size)
+		"paused":
+			_draw_game_hud(size)
+			_draw_pause(size)
+		"game_over":
+			_draw_end_card(size, false)
+		"victory":
+			_draw_end_card(size, true)
+
+
+func _draw_menu(size: Vector2) -> void:
+	var center_x := size.x * 0.5
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.015, 0.035, 0.055, 0.37), true)
+	var panel := Rect2(center_x - 302.0, 105.0, 604.0, 508.0)
+	_panel(panel, Color(0.027, 0.065, 0.082, 0.91), Color(0.66, 0.75, 0.65, 0.25))
+	_text("G L O A M W A T C H", Vector2(center_x, 190), 17, Color("#c1cdb9"), true)
+	_text("GLOAMWATCH", Vector2(center_x, 270), 51, Color("#fff0bd"), true)
+	_text(_tr("THE LAST LIGHT", "THE LAST LIGHT"), Vector2(center_x, 308), 17, Color("#d5a96c"), true)
+	draw_line(Vector2(center_x - 104, 330), Vector2(center_x + 104, 330), Color(0.87, 0.69, 0.43, 0.38), 1.0, true)
+	_text(_tr("五分钟，守住最后一束灯火。", "Five minutes. One light. Hold the line."),
+			Vector2(center_x, 365), 19, Color("#e1e6d9"), true)
+	_text(_tr("潮影自海雾而来。收集余烬，点亮你的守夜之路。", "Shadows rise from the tide. Gather embers. Become the light."),
+			Vector2(center_x, 395), 13, Color("#99aaa5"), true)
+	_button(Rect2(center_x - 143, 431, 286, 55),
+			_tr("开始守夜", "BEGIN THE WATCH"), "start", true)
+	_text(_tr("WASD 移动    SPACE 灯火脉冲    自动索敌", "WASD MOVE    SPACE PULSE    AUTO-AIM"),
+			Vector2(center_x, 526), 12, Color("#b5c3b9"), true)
+	_text(_tr("ESC 暂停  ·  L 切换语言  ·  M 音乐  ·  F11 全屏",
+			"ESC PAUSE  ·  L LANGUAGE  ·  M MUSIC  ·  F11 FULLSCREEN"),
+			Vector2(center_x, 550), 11, Color("#778d89"), true)
+	_text(_tr("最佳守夜", "BEST WATCH"), Vector2(center_x - 80, 582), 11, Color("#819590"), true)
+	_text(_format_time(float(data.get("best_time", 0.0))), Vector2(center_x + 1, 583), 16, Color("#f0d496"), true)
+	_button(Rect2(center_x + 208, 122, 70, 32), _tr("中文", "中文"), "language", false, 11)
+	_button(Rect2(center_x + 130, 122, 70, 32),
+			"♫ " + _tr("开", "ON") if bool(data.get("music_enabled", true)) else "♫ " + _tr("关", "OFF"),
+			"music", false, 11)
+
+
+func _draw_game_hud(size: Vector2) -> void:
+	draw_rect(Rect2(0, 0, size.x, 82), Color(0.018, 0.039, 0.052, 0.86), true)
+	draw_rect(Rect2(0, 81, size.x, 1), Color(0.65, 0.72, 0.61, 0.16), true)
+
+	_text(_tr("守夜人", "KEEPER"), Vector2(34, 30), 12, Color("#98aaa0"))
+	_text("LV. %02d" % int(data.get("level", 1)), Vector2(34, 57), 20, Color("#f0d18a"))
+	var health := int(data.get("health", 0))
+	var max_health := int(data.get("max_health", 5))
+	for i in range(max_health):
+		var heart_center := Vector2(115.0 + float(i) * 21.0, 44.0)
+		var heart_color := Color("#ee9a83") if i < health else Color("#34444a")
+		draw_circle(heart_center + Vector2(-4, 0), 5.2, heart_color)
+		draw_circle(heart_center + Vector2(4, 0), 5.2, heart_color)
+		draw_colored_polygon(PackedVector2Array([
+			heart_center + Vector2(-9, 2),
+			heart_center + Vector2(9, 2),
+			heart_center + Vector2(0, 11)
+		]), heart_color)
+
+	var timer_text := _format_time(maxf(0.0, float(data.get("duration", 300.0)) - float(data.get("elapsed", 0.0))))
+	_text(timer_text, Vector2(size.x * 0.5, 43), 31, Color("#fff0bd"), true)
+	_text(_tr("直到黎明", "UNTIL DAWN"), Vector2(size.x * 0.5, 64), 10, Color("#8ea59c"), true)
+	var progress_width := 280.0
+	var progress := clampf(float(data.get("elapsed", 0.0)) / maxf(1.0, float(data.get("duration", 300.0))), 0.0, 1.0)
+	_progress(Rect2(size.x * 0.5 - progress_width * 0.5, 75, progress_width, 3), progress,
+			Color("#e9bd73"), Color(0.55, 0.62, 0.56, 0.18))
+
+	var right_x := size.x - 182.0
+	_text(_tr("击退", "BANISHED"), Vector2(right_x, 31), 10, Color("#91a39a"))
+	_text("%04d" % int(data.get("kills", 0)), Vector2(right_x, 57), 21, Color("#e4c88f"))
+	_button(Rect2(size.x - 67, 19, 42, 42), "Ⅱ", "pause", false, 20)
+
+	var boss_ratio := float(data.get("boss_ratio", -1.0))
+	if boss_ratio >= 0.0:
+		_text(_tr("潮渊巨兽 · 溺亡者", "THE DROWNED"), Vector2(size.x * 0.5, 108), 12, Color("#e2a0a5"), true)
+		_progress(Rect2(size.x * 0.5 - 190, 116, 380, 7), boss_ratio,
+				Color("#c97889"), Color(0.19, 0.1, 0.18, 0.8))
+
+	var xp_bar := Rect2(34, size.y - 28, size.x - 68, 6)
+	var xp_ratio := float(data.get("xp", 0)) / maxf(1.0, float(data.get("xp_goal", 5)))
+	_progress(xp_bar, xp_ratio, Color("#e5b66e"), Color(0.39, 0.46, 0.43, 0.44))
+	_text(_tr("余烬", "EMBER"), Vector2(34, size.y - 38), 10, Color("#9eafa3"))
+	_text(" %d / %d" % [int(data.get("xp", 0)), int(data.get("xp_goal", 5))],
+			Vector2(76, size.y - 38), 10, Color("#d9c89d"))
+
+	var pulse_center := Vector2(size.x - 81, size.y - 94)
+	draw_circle(pulse_center, 37, Color(0.025, 0.056, 0.065, 0.83))
+	draw_arc(pulse_center, 37.0, 0.0, TAU, 60, Color(0.68, 0.75, 0.66, 0.24), 1.0, true)
+	var pulse_max := maxf(0.1, float(data.get("pulse_cooldown_max", 7.5)))
+	var pulse_cooldown := float(data.get("pulse_cooldown", 0.0))
+	var ready_ratio := 1.0 - clampf(pulse_cooldown / pulse_max, 0.0, 1.0)
+	if ready_ratio > 0.0:
+		draw_arc(pulse_center, 37.0, -PI * 0.5, -PI * 0.5 + TAU * ready_ratio, 64,
+				Color("#f2c578"), 3.0, true)
+	_text("SPACE", pulse_center + Vector2(0, 4), 10, Color("#f0d9a8"), true)
+	_text(_tr("就绪", "READY") if pulse_cooldown <= 0.0 else "%.1fs" % pulse_cooldown,
+			pulse_center + Vector2(0, 19), 9, Color("#9fb0a4"), true)
+	_text(_tr("灯火脉冲", "LANTERN PULSE"), Vector2(size.x - 81, size.y - 47), 9, Color("#8f9f97"), true)
+	_text(_tr("移动躲避 · 灵焰自动追踪最近的潮影", "KEEP MOVING · EMBERS SEEK THE NEAREST SHADE"),
+			Vector2(34, size.y - 53), 10, Color(0.68, 0.76, 0.7, 0.68))
+
+
+func _draw_upgrade(size: Vector2) -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.006, 0.018, 0.028, 0.76), true)
+	var center_x := size.x * 0.5
+	_text(_tr("灯火回应了你", "THE LIGHT ANSWERS"), Vector2(center_x, 150), 31, Color("#fff0bd"), true)
+	_text(_tr("选择一枚余烬，强化你的守夜。", "Choose an ember. Strengthen the watch."),
+			Vector2(center_x, 184), 14, Color("#b1c1b6"), true)
+	var cards: Array = data.get("upgrades", [])
+	var card_width := 278.0
+	var card_height := 304.0
+	var gap := 20.0
+	var total_width := card_width * 3.0 + gap * 2.0
+	var start_x := center_x - total_width * 0.5
+	for i in range(mini(3, cards.size())):
+		var rect := Rect2(start_x + float(i) * (card_width + gap), 226, card_width, card_height)
+		var hovered := rect.has_point(_pointer_position)
+		_button_regions.append({"id": "upgrade_%d" % i, "rect": rect})
+		var fill := Color(0.052, 0.11, 0.13, 0.97) if not hovered else Color(0.074, 0.15, 0.16, 0.99)
+		var border := Color(0.78, 0.66, 0.43, 0.56) if not hovered else Color("#f0cf8b")
+		_panel(rect, fill, border)
+		var icon := str(cards[i].get("icon", "✦"))
+		draw_circle(Vector2(rect.position.x + card_width * 0.5, rect.position.y + 75), 38,
+				Color(0.91, 0.68, 0.34, 0.11))
+		draw_arc(Vector2(rect.position.x + card_width * 0.5, rect.position.y + 75), 38, 0.0, TAU, 48,
+				Color(0.9, 0.71, 0.43, 0.35), 1.0, true)
+		_text(icon, Vector2(rect.position.x + card_width * 0.5, rect.position.y + 86), 30,
+				Color("#f3d28d"), true)
+		_text(_tr(str(cards[i].get("name_zh", "")), str(cards[i].get("name_en", ""))),
+				Vector2(rect.position.x + card_width * 0.5, rect.position.y + 156), 20,
+				Color("#fff0c8"), true)
+		_text(_tr(str(cards[i].get("desc_zh", "")), str(cards[i].get("desc_en", ""))),
+				Vector2(rect.position.x + card_width * 0.5, rect.position.y + 191), 12,
+				Color("#aebdb3"), true)
+		_button(Rect2(rect.position.x + 22, rect.position.y + 236, card_width - 44, 42),
+				"%s   %d" % [_tr("选择", "SELECT"), i + 1], "upgrade_%d" % i, false, 12)
+	_text(_tr("按 1、2、3 选择", "PRESS 1, 2 OR 3"), Vector2(center_x, 570), 11, Color("#748c83"), true)
+
+
+func _draw_pause(size: Vector2) -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.006, 0.018, 0.028, 0.72), true)
+	var center_x := size.x * 0.5
+	var panel := Rect2(center_x - 220, size.y * 0.5 - 192, 440, 384)
+	_panel(panel, Color(0.027, 0.065, 0.082, 0.97), Color(0.72, 0.73, 0.61, 0.34))
+	_text(_tr("守夜暂停", "WATCH PAUSED"), Vector2(center_x, panel.position.y + 66), 29, Color("#fff0bd"), true)
+	_text(_tr("潮声暂歇，灯火仍在。", "The tide can wait. The light remains."),
+			Vector2(center_x, panel.position.y + 105), 13, Color("#aebdb2"), true)
+	_button(Rect2(center_x - 132, panel.position.y + 143, 264, 49),
+			_tr("继续守夜", "RESUME WATCH"), "resume", true)
+	_button(Rect2(center_x - 132, panel.position.y + 207, 264, 43),
+			_tr("重新开始", "START OVER"), "restart", false, 12)
+	_button(Rect2(center_x - 132, panel.position.y + 264, 264, 40),
+			_tr("返回主菜单", "RETURN TO TITLE"), "menu", false, 11)
+	_button(Rect2(center_x + 126, panel.position.y + 20, 72, 32),
+			_tr("音乐", "MUSIC"), "music", false, 10)
+
+
+func _draw_end_card(size: Vector2, won: bool) -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.008, 0.022, 0.031, 0.8), true)
+	var center_x := size.x * 0.5
+	var panel := Rect2(center_x - 264, size.y * 0.5 - 245, 528, 490)
+	_panel(panel, Color(0.025, 0.061, 0.077, 0.97),
+			Color(0.77, 0.66, 0.43, 0.4) if won else Color(0.63, 0.38, 0.43, 0.42))
+	_text(_tr("黎明来了", "DAWN HAS COME") if won else _tr("灯火熄灭", "THE LIGHT WENT OUT"),
+			Vector2(center_x, panel.position.y + 83), 31,
+			Color("#f2d394") if won else Color("#e49b91"), true)
+	_text(_tr("海雾退去，岸上又有了路。", "The fog recedes. The shore remembers the way."),
+			Vector2(center_x, panel.position.y + 119), 13, Color("#adbbb0"), true)
+	_text(_tr("守夜时长", "TIME HELD"), Vector2(center_x - 98, panel.position.y + 177), 11, Color("#80958b"), true)
+	_text(_format_time(float(data.get("elapsed", 0.0))), Vector2(center_x + 83, panel.position.y + 177),
+			21, Color("#f2e7ca"), true)
+	_text(_tr("潮影驱散", "SHADES BANISHED"), Vector2(center_x - 98, panel.position.y + 218),
+			11, Color("#80958b"), true)
+	_text("%d" % int(data.get("kills", 0)), Vector2(center_x + 83, panel.position.y + 218),
+			18, Color("#f2e7ca"), true)
+	_text(_tr("最终得分", "FINAL SCORE"), Vector2(center_x - 98, panel.position.y + 259),
+			11, Color("#80958b"), true)
+	_text("%06d" % int(data.get("score", 0)), Vector2(center_x + 83, panel.position.y + 259),
+			20, Color("#f2d394"), true)
+	_text(_tr("个人最佳", "PERSONAL BEST"), Vector2(center_x - 98, panel.position.y + 299),
+			11, Color("#80958b"), true)
+	_text("%06d" % int(data.get("best_score", 0)), Vector2(center_x + 83, panel.position.y + 299),
+			15, Color("#d9c89d"), true)
+	_button(Rect2(center_x - 137, panel.position.y + 346, 274, 48),
+			_tr("再守一夜", "KEEP WATCH AGAIN"), "play_again", true)
+	_button(Rect2(center_x - 137, panel.position.y + 406, 274, 39),
+			_tr("返回主菜单", "RETURN TO TITLE"), "menu", false, 11)
+
+
+func _button(rect: Rect2, label: String, button_id: String, accent: bool = false, font_size: int = 14) -> void:
+	_button_regions.append({"id": button_id, "rect": rect})
+	var hovered := rect.has_point(_pointer_position)
+	var fill := Color("#d6aa68") if accent else Color(0.09, 0.17, 0.18, 0.94)
+	var border := Color("#f4d493") if accent else Color(0.65, 0.74, 0.65, 0.34)
+	if hovered:
+		fill = fill.lightened(0.12)
+		border = Color("#fff0bd") if accent else Color("#d9c78e")
+	_panel(rect, fill, border)
+	var text_color := Color("#18252a") if accent else Color("#d5dfd3")
+	_text(label, Vector2(rect.position.x + rect.size.x * 0.5,
+			rect.position.y + rect.size.y * 0.5 + float(font_size) * 0.35),
+			font_size, text_color, true)
+
+
+func _panel(rect: Rect2, fill: Color, border: Color) -> void:
+	draw_rect(rect, fill, true)
+	draw_rect(rect, border, false, 1.0, true)
+	draw_line(rect.position + Vector2(8, 1), rect.position + Vector2(rect.size.x - 8, 1),
+			Color(1.0, 0.94, 0.77, 0.075), 1.0, true)
+
+
+func _progress(rect: Rect2, amount: float, fill: Color, back: Color) -> void:
+	draw_rect(rect, back, true)
+	if amount > 0.0:
+		var filled := rect
+		filled.size.x *= clampf(amount, 0.0, 1.0)
+		draw_rect(filled, fill, true)
+
+
+func _text(text: String, anchor: Vector2, font_size: int, color: Color, centered: bool = false) -> void:
+	var text_width := FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x
+	var position := anchor
+	if centered:
+		position.x -= text_width * 0.5
+	draw_string(FONT, position, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, color)
+
+
+func _format_time(seconds: float) -> String:
+	var total := maxi(0, int(ceil(seconds)))
+	return "%02d:%02d" % [int(total / 60), total % 60]
+
+
+func _tr(zh: String, en: String) -> String:
+	return zh if chinese else en

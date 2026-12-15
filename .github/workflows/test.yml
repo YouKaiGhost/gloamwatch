@@ -1,0 +1,32 @@
+name: Godot smoke test
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install Godot 4.8
+        run: |
+          curl --fail --location --silent --show-error \
+            https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip \
+            --output "$RUNNER_TEMP/godot.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          chmod +x "$RUNNER_TEMP/godot/Godot_v4.8-stable_linux.x86_64"
+          echo "$RUNNER_TEMP/godot" >> "$GITHUB_PATH"
+          mv "$RUNNER_TEMP/godot/Godot_v4.8-stable_linux.x86_64" "$RUNNER_TEMP/godot/godot"
+
+      - name: Import project
+        run: godot --headless --path . --editor --quit
+
+      - name: Run gameplay smoke test
+        run: godot --headless --path . --script res://tests/smoke_test.gd

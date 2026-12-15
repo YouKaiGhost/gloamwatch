@@ -1,0 +1,74 @@
+# Gloamwatch：最后的灯火
+
+**五分钟，守住最后一束灯火。**
+
+一款使用 Godot 4.8 制作的 2D 生存游戏。你是海岸灯塔最后的守夜人。潮影从海雾中涌来，灵焰会自动追踪它们——但只有你自己能躲过追击，坚持到黎明。
+
+> English version: [README.md](README.md)
+
+**[浏览器直接游玩](https://youkaighost.github.io/gloamwatch/)**
+
+| 守夜开始 | 潮影现身 |
+|---|---|
+| ![Gloamwatch 标题画面](assets/screenshots/title.png) | ![Gloamwatch 游戏画面](assets/screenshots/gameplay.png) |
+
+## 开始游戏
+
+使用 **Godot 4.8** 打开 `project.godot`，按 **F6**（或 F5 运行整个项目）。
+
+| 按键 | 操作 |
+|---|---|
+| `W A S D` | 移动 |
+| `空格` | 灯火脉冲：伤害并击退附近潮影 |
+| `Esc` / `P` | 暂停 / 继续 |
+| `1` / `2` / `3` | 选择升级 |
+| `L` | 切换中 / 英文 |
+| `M` | 开关音乐 |
+| `F11` | 切换全屏 |
+
+灵焰会自动攻击最近的潮影。收集它们留下的余烬，每次升级从三种祝福中选择其一，并在五分钟内活到黎明。最后一段时间，潮渊巨兽「溺亡者」将会现身。
+
+## 游戏特色
+
+- **完整游戏流程：** 标题画面、五分钟生存、升级三选一、暂停、失败和黎明结算。
+- **七种可叠加升级：** 强化灵焰、提升攻速、穿透、射程、移动速度、生命值和脉冲范围。
+- **三种潮影与 Boss：** 游荡的幽灵、重型巨影、迅捷飞蛾，以及潮渊巨兽「溺亡者」。
+- **原创视觉：** 角色、海岸竞技场、特效和图标均由项目程序绘制，不依赖来源不明的素材包。
+- **原创合成音频：** 环境音乐和音效可通过 `tools/generate_audio.py` 重新生成。
+- **中英双语界面：** 默认中文，可随时切换英文。
+- **本地纪录：** 最佳生存时间与得分保存在 `user://gloamwatch.cfg`。
+
+## 运行和测试
+
+```sh
+# 在有图形界面的电脑上运行游戏
+godot --path .
+
+# 在服务器上导入 / 检查项目
+godot-headless --path . --editor --quit
+
+# 运行无头玩法烟测
+godot-headless --path . --script res://tests/smoke_test.gd
+```
+
+无头烟测会检查标题画面、角色移动、游戏运行、升级、暂停/继续和胜利结算。GitHub Actions 也会自动运行这项检查。
+
+## 目录结构
+
+```text
+scenes/main.tscn          主场景
+scripts/main.gd           游戏状态、刷怪、计分、升级和纪录
+scripts/game_world.gd     竞技场、敌人/拾取物/弹体模拟和特效
+scripts/player.gd         守夜人移动、自动索敌和灯火脉冲
+scripts/shadow_enemy.gd   幽灵、巨影、飞蛾和溺亡者
+scripts/hud.gd            手绘式中英双语界面
+assets/audio/             合成音乐和音效
+assets/fonts/             Noto Sans SC（SIL 开源字体许可）
+assets/screenshots/       标题和游戏截图
+tools/generate_audio.py   重新生成原创 WAV 文件
+tests/smoke_test.gd       无头玩法烟测
+```
+
+## 许可
+
+游戏代码和原创素材采用 [MIT 许可](LICENSE)。随附的 Noto Sans SC 字体单独采用 [SIL Open Font License](assets/fonts/OFL.txt)，详见[字体说明](assets/fonts/README.md)。

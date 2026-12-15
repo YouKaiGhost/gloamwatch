@@ -1,0 +1,62 @@
+extends SceneTree
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	var packed_scene := load("res://scenes/main.tscn")
+	assert(packed_scene != null, "Main scene should load.")
+	var game = packed_scene.instantiate()
+	root.add_child(game)
+	await process_frame
+	game.set_process(false)
+	game.audio.set_enabled(false)
+	assert(game.state == "menu", "Game should start at the title screen.")
+
+	game.call("_start_run")
+	assert(game.state == "playing", "Starting a run should enter gameplay.")
+	assert(game.world.player.health == 5, "Keeper should start with five hearts.")
+
+	var start_x: float = game.world.player.position.x
+	Input.action_press("move_right")
+	game.call("_process", 0.4)
+	Input.action_release("move_right")
+	assert(game.world.player.position.x > start_x + 20.0, "WASD movement should move the keeper.")
+
+	var pulse_target = game.world.spawn_enemy("wisp", 1.0)
+	pulse_target.position = game.world.player.position + Vector2(48.0, 0.0)
+	game.world.trigger_pulse(game.world.player)
+	assert(pulse_target.is_dead, "A lantern pulse should banish a nearby wisp.")
+	assert(game.kills == 1, "Banishes should count toward the run score.")
+	for i in range(75):
+		game.call("_process", 0.016)
+		await process_frame
+	assert(game.world.get_enemy_count() >= 0, "World simulation should remain valid.")
+
+	game.call("_on_xp_collected", 5)
+	assert(game.state == "upgrade", "Reaching the first threshold should open the upgrade draft.")
+	assert(game.level >= 2, "Reaching the first threshold should increase the level.")
+	game.call("_choose_upgrade", 0)
+	while game.state == "upgrade":
+		game.call("_choose_upgrade", 0)
+	assert(game.state == "playing", "Picking an upgrade should resume the run.")
+
+	var frozen_time: float = game.run_time
+	game.call("_set_state", "paused")
+	game.call("_process", 1.0)
+	assert(is_equal_approx(game.run_time, frozen_time), "The timer should stop while paused.")
+	game.call("_resume_run")
+	assert(game.state == "playing", "Resume should return to gameplay.")
+
+	game.call("_finish_run", true)
+	assert(game.state == "victory", "A completed run should reach the victory screen.")
+	assert(game.best_score > 0, "A completed run should produce a score.")
+	game.audio.shutdown()
+	root.remove_child(game)
+	game.free()
+	await process_frame
+	await process_frame
+	print("GLOAMWATCH_SMOKE_TEST: PASS")
+	quit(0)

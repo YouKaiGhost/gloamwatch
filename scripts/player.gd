@@ -1,0 +1,118 @@
+class_name Keeper
+extends Node2D
+
+var move_speed: float = 245.0
+var attack_range: float = 430.0
+var attack_damage: int = 1
+var fire_interval: float = 0.72
+var bolt_speed: float = 565.0
+var pierce: int = 0
+var pulse_radius: float = 158.0
+var pulse_cooldown_max: float = 7.5
+var pulse_cooldown: float = 0.0
+var health: int = 5
+var max_health: int = 5
+var collision_radius: float = 13.0
+
+var _attack_timer: float = 0.15
+var _invulnerability_timer: float = 0.0
+var _pulse_flash: float = 0.0
+var _walk_clock: float = 0.0
+var _look_direction: Vector2 = Vector2.RIGHT
+var _velocity: Vector2 = Vector2.ZERO
+
+
+func simulate(delta: float, world) -> void:
+	_attack_timer = maxf(0.0, _attack_timer - delta)
+	_invulnerability_timer = maxf(0.0, _invulnerability_timer - delta)
+	_pulse_flash = maxf(0.0, _pulse_flash - delta)
+	pulse_cooldown = maxf(0.0, pulse_cooldown - delta)
+
+	var movement := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	if movement.length_squared() > 0.0:
+		_look_direction = movement
+		_walk_clock += delta * 11.0
+	_velocity = _velocity.move_toward(movement * move_speed, 1500.0 * delta)
+	position += _velocity * delta
+	position = world.clamp_to_arena(position, collision_radius + 4.0)
+
+	if Input.is_action_just_pressed("lantern_pulse") and pulse_cooldown <= 0.0:
+		pulse_cooldown = pulse_cooldown_max
+		_pulse_flash = 0.45
+		world.trigger_pulse(self)
+
+	if _attack_timer <= 0.0:
+		var target = world.closest_enemy(position, attack_range)
+		if target != null:
+			_look_direction = (target.position - position).normalized()
+			world.spawn_bolt(position + _look_direction * 15.0, _look_direction, attack_damage, bolt_speed, pierce)
+			_attack_timer = fire_interval
+		else:
+			_attack_timer = 0.1
+
+	queue_redraw()
+
+
+func take_hit() -> bool:
+	if _invulnerability_timer > 0.0 or health <= 0:
+		return false
+	health = maxi(0, health - 1)
+	_invulnerability_timer = 0.95
+	queue_redraw()
+	return true
+
+
+func heal(amount: int) -> void:
+	health = mini(max_health, health + amount)
+
+
+func _draw() -> void:
+	var bob := sin(_walk_clock) * 1.4
+	var shadow_color := Color(0.015, 0.026, 0.034, 0.45)
+	_draw_oval(Vector2(0, 12), Vector2(17, 7), shadow_color)
+
+	if _pulse_flash > 0.0:
+		var pulse_alpha: float = clampf(_pulse_flash / 0.45, 0.0, 1.0)
+		draw_arc(Vector2.ZERO, pulse_radius * (1.0 - pulse_alpha * 0.45), 0.0, TAU, 72,
+				Color(1.0, 0.78, 0.36, pulse_alpha * 0.82), 3.0, true)
+		draw_circle(Vector2.ZERO, 24.0, Color(1.0, 0.72, 0.32, pulse_alpha * 0.12))
+
+	draw_circle(Vector2(0, 1), 23.0, Color(0.97, 0.66, 0.28, 0.055))
+	draw_circle(Vector2(0, 1), 16.0, Color(0.97, 0.66, 0.28, 0.075))
+
+	var body_color := Color("#40535a")
+	var cloak_color := Color("#253a43")
+	if _invulnerability_timer > 0.0 and int(_invulnerability_timer * 15.0) % 2 == 0:
+		body_color = Color("#dce8df")
+		cloak_color = Color("#a5c1bb")
+	var body_y := bob
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(-9, body_y - 4),
+		Vector2(9, body_y - 4),
+		Vector2(15, body_y + 15),
+		Vector2(-15, body_y + 15)
+	]), cloak_color)
+	draw_line(Vector2(-9, body_y + 4), Vector2(9, body_y + 4), Color("#71827c"), 1.2, true)
+	draw_circle(Vector2(0, body_y - 9), 7.0, body_color)
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(-9, body_y - 11),
+		Vector2(0, body_y - 23),
+		Vector2(10, body_y - 10),
+		Vector2(7, body_y - 5),
+		Vector2(-7, body_y - 5)
+	]), Color("#182b35"))
+	draw_line(Vector2(-5, body_y - 9), Vector2(5, body_y - 9), Color("#f6d88c", 0.9), 1.4, true)
+
+	var hand := Vector2(9, body_y + 1) + _look_direction * 9.0
+	draw_line(Vector2(7, body_y + 1), hand, Color("#b7ad88"), 2.4, true)
+	draw_circle(hand, 5.2, Color(1.0, 0.72, 0.32, 0.18))
+	draw_circle(hand, 2.8, Color("#fff1b2"))
+	draw_circle(hand, 1.2, Color("#fffbe7"))
+
+
+func _draw_oval(center: Vector2, radii: Vector2, color: Color) -> void:
+	var points := PackedVector2Array()
+	for i in range(20):
+		var angle := TAU * float(i) / 20.0
+		points.append(center + Vector2(cos(angle) * radii.x, sin(angle) * radii.y))
+	draw_colored_polygon(points, color)
