@@ -8,12 +8,15 @@ var fire_interval: float = 0.72
 var bolt_speed: float = 565.0
 var pierce: int = 0
 var pulse_radius: float = 158.0
+var pulse_damage: int = 2
 var pulse_cooldown_max: float = 7.5
 var pulse_cooldown: float = 0.0
 var orbit_count: int = 0
 var orbit_damage: int = 1
 var orbit_radius: float = 49.0
 var orbit_speed: float = 2.25
+var orbit_crown: bool = false
+var starfire: bool = false
 var health: int = 5
 var max_health: int = 5
 var collision_radius: float = 13.0
@@ -58,7 +61,8 @@ func simulate(delta: float, world, controls: Dictionary = {}) -> void:
 		var target = world.closest_enemy(position, attack_range)
 		if target != null:
 			_look_direction = (target.position - position).normalized()
-			world.spawn_bolt(position + _look_direction * 15.0, _look_direction, attack_damage, bolt_speed, pierce)
+			world.spawn_bolt(position + _look_direction * 15.0, _look_direction,
+					attack_damage, bolt_speed, pierce, starfire)
 			_attack_timer = fire_interval
 		else:
 			_attack_timer = 0.1
@@ -105,13 +109,14 @@ func _draw() -> void:
 		var angle := _orbit_clock + TAU * float(i) / float(maxi(1, orbit_count))
 		var ember := Vector2.RIGHT.rotated(angle) * orbit_radius
 		draw_line(Vector2.ZERO, ember, Color(1.0, 0.74, 0.35, 0.16), 1.0, true)
-		draw_circle(ember, 10.0, Color(1.0, 0.71, 0.31, 0.14))
+		var ember_size := 12.0 if orbit_crown else 10.0
+		draw_circle(ember, ember_size, Color(1.0, 0.71, 0.31, 0.18 if orbit_crown else 0.14))
 		draw_colored_polygon(PackedVector2Array([
-			ember + Vector2(0, -6),
-			ember + Vector2(4, 0),
-			ember + Vector2(0, 6),
-			ember + Vector2(-4, 0)
-		]), Color("#f6cb78"))
+			ember + Vector2(0, -7 if orbit_crown else -6),
+			ember + Vector2(5 if orbit_crown else 4, 0),
+			ember + Vector2(0, 7 if orbit_crown else 6),
+			ember + Vector2(-5 if orbit_crown else -4, 0)
+		]), Color("#fff1b1") if orbit_crown else Color("#f6cb78"))
 		draw_circle(ember, 1.7, Color("#fff9d8"))
 
 	var body_color := Color("#40535a")

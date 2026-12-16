@@ -74,6 +74,11 @@ func _run() -> void:
 		failure = "no Brute charge warning was triggered"
 	elif game.world.moth_swoops_started < 1:
 		failure = "no Moth swoop warning was triggered"
+	elif game.chosen_evolutions.is_empty():
+		failure = "no evolution was selected (ranks=%s, orbits=%d)" % [
+			str(game.upgrade_ranks),
+			game.world.player.orbit_count
+		]
 
 	if not failure.is_empty():
 		push_error("FULL_RUN_TEST: FAIL — " + failure)
@@ -81,12 +86,13 @@ func _run() -> void:
 		return
 
 	print(
-		"FULL_RUN_TEST: PASS — time=%.1fs kills=%d level=%d orbits=%d brute_charges=%d moth_swoops=%d boss_attacks=%d radial=%d"
+		"FULL_RUN_TEST: PASS — time=%.1fs kills=%d level=%d orbits=%d evolutions=%d brute_charges=%d moth_swoops=%d boss_attacks=%d radial=%d"
 		% [
 			game.run_time,
 			game.kills,
 			game.level,
 			game.world.player.orbit_count,
+			game.chosen_evolutions.size(),
 			game.world.brute_charges_started,
 			game.world.moth_swoops_started,
 			game.world.boss_attacks_fired,
@@ -198,20 +204,24 @@ func _best_upgrade_index(game) -> int:
 		var upgrade_id: String = game.upgrade_choices[i]["id"]
 		var choice_score := 0.0
 		match upgrade_id:
+			"evo_starfire":
+				choice_score = 250.0
+			"evo_crown":
+				choice_score = 250.0
 			"heart":
 				choice_score = 38.0 + (100.0 if player.health < player.max_health else 0.0)
 				if player.health <= 2:
 					choice_score += 300.0
 			"power":
-				choice_score = 82.0
+				choice_score = 105.0 if int(game.upgrade_ranks.get("power", 0)) < 3 else 48.0
 			"haste":
-				choice_score = 76.0
+				choice_score = 160.0 if int(game.upgrade_ranks.get("haste", 0)) < 2 else 68.0
 			"pierce":
-				choice_score = 70.0
-			"orbit":
-				choice_score = 74.0
-			"pulse":
 				choice_score = 66.0
+			"orbit":
+				choice_score = 112.0 if player.orbit_count < 3 else 45.0
+			"pulse":
+				choice_score = 150.0 if player.orbit_count >= 3 and int(game.upgrade_ranks.get("pulse", 0)) < 1 else 58.0
 			"swift":
 				choice_score = 62.0
 			"reach":

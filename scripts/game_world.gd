@@ -149,10 +149,11 @@ func closest_enemy(from: Vector2, max_distance: float) -> Node2D:
 	return nearest
 
 
-func spawn_bolt(from: Vector2, direction: Vector2, damage: int, speed: float, extra_pierce: int) -> void:
+func spawn_bolt(from: Vector2, direction: Vector2, damage: int, speed: float,
+		extra_pierce: int, starfire: bool = false) -> void:
 	var bolt = BoltScript.new()
 	bolt.position = from
-	bolt.setup(direction, damage, speed, extra_pierce)
+	bolt.setup(direction, damage, speed, extra_pierce, starfire)
 	bolt.z_index = 14
 	add_child(bolt)
 	bolts.append(bolt)
@@ -173,7 +174,7 @@ func trigger_pulse(actor) -> void:
 			var direction := offset.normalized()
 			if direction == Vector2.ZERO:
 				direction = Vector2.RIGHT
-			_damage_enemy(enemy, 2, direction)
+			_damage_enemy(enemy, actor.pulse_damage, direction)
 			if not enemy.is_dead:
 				enemy.push(direction, 310.0)
 
@@ -203,6 +204,19 @@ func apply_upgrade(upgrade_id: String) -> void:
 				player.orbit_count += 1
 			else:
 				player.orbit_damage += 1
+		"evo_starfire":
+			player.attack_damage += 2
+			player.fire_interval = maxf(0.18, player.fire_interval * 0.78)
+			player.pierce += 2
+			player.starfire = true
+		"evo_crown":
+			player.pulse_damage += 2
+			player.pulse_radius += 36.0
+			player.pulse_cooldown_max = maxf(3.5, player.pulse_cooldown_max - 1.0)
+			player.orbit_damage += 1
+			player.orbit_radius += 10.0
+			player.orbit_speed += 0.7
+			player.orbit_crown = true
 
 
 func boss_health_ratio() -> float:

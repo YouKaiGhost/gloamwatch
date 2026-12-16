@@ -122,6 +122,24 @@ const UPGRADE_POOL := [
 		"icon": "✦"
 	}
 ]
+const EVOLUTION_POOL := [
+	{
+		"id": "evo_starfire",
+		"name_zh": "日冕长枪",
+		"name_en": "Solar Lance",
+		"desc_zh": "灵焰伤害 +2、穿透 +2、攻速提升",
+		"desc_en": "Bolts gain damage, pierce and fire faster.",
+		"icon": "✦"
+	},
+	{
+		"id": "evo_crown",
+		"name_zh": "余烬王冠",
+		"name_en": "Cinder Crown",
+		"desc_zh": "强化脉冲，并加快、强化环绕余烬",
+		"desc_en": "Empower the pulse and orbiting embers.",
+		"icon": "◉"
+	}
+]
 
 var world
 var hud
@@ -139,6 +157,8 @@ var best_score: int = 0
 var persist_records: bool = true
 var pending_upgrades: int = 0
 var upgrade_choices: Array = []
+var upgrade_ranks: Dictionary = {}
+var chosen_evolutions: Dictionary = {}
 var _boss_spawned: bool = false
 var phase_index: int = -1
 var phase_banner_timer: float = 0.0
@@ -240,6 +260,8 @@ func _start_run() -> void:
 	score = 0
 	pending_upgrades = 0
 	upgrade_choices.clear()
+	upgrade_ranks.clear()
+	chosen_evolutions.clear()
 	_boss_spawned = false
 	phase_index = -1
 	phase_banner_timer = 0.0
@@ -372,7 +394,12 @@ func _toggle_music() -> void:
 func _show_upgrade() -> void:
 	var pool: Array = UPGRADE_POOL.duplicate(true)
 	upgrade_choices.clear()
-	for i in range(3):
+	var evolutions := available_evolutions()
+	if not evolutions.is_empty():
+		var evolution_index := _rng.randi_range(0, evolutions.size() - 1)
+		upgrade_choices.append(evolutions.pop_at(evolution_index))
+	pool.append_array(evolutions)
+	while upgrade_choices.size() < 3:
 		var index := _rng.randi_range(0, pool.size() - 1)
 		var choice: Dictionary = pool.pop_at(index)
 		if choice["id"] == "orbit" and world.player.orbit_count >= 3:
@@ -388,13 +415,37 @@ func _show_upgrade() -> void:
 func _choose_upgrade(index: int) -> void:
 	if state != "upgrade" or index < 0 or index >= upgrade_choices.size():
 		return
-	world.apply_upgrade(upgrade_choices[index]["id"])
+	var upgrade_id: String = upgrade_choices[index]["id"]
+	world.apply_upgrade(upgrade_id)
+	if upgrade_id.begins_with("evo_"):
+		chosen_evolutions[upgrade_id] = true
+	else:
+		upgrade_ranks[upgrade_id] = int(upgrade_ranks.get(upgrade_id, 0)) + 1
 	pending_upgrades = maxi(0, pending_upgrades - 1)
 	if pending_upgrades > 0:
 		_show_upgrade()
 	else:
 		upgrade_choices.clear()
 		_set_state("playing")
+
+
+func available_evolutions() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	if (
+		int(upgrade_ranks.get("power", 0)) >= 3
+		and int(upgrade_ranks.get("haste", 0)) >= 2
+		and not chosen_evolutions.get("evo_starfire", false)
+	):
+		result.append(EVOLUTION_POOL[0].duplicate(true))
+	if (
+		world != null
+		and world.player != null
+		and world.player.orbit_count >= 3
+		and int(upgrade_ranks.get("pulse", 0)) >= 1
+		and not chosen_evolutions.get("evo_crown", false)
+	):
+		result.append(EVOLUTION_POOL[1].duplicate(true))
+	return result
 
 
 func _finish_run(won: bool) -> void:

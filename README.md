@@ -32,6 +32,7 @@ Lantern bolts automatically seek the nearest shadow. Gather the amber embers the
 
 - **A complete run loop:** title screen, five-minute survival run, level-up drafts, pause, defeat and dawn screens.
 - **Eight stackable upgrades:** stronger and faster bolts, extra pierce, more range, speed, health, a wider pulse, and orbiting embers.
+- **Two one-time evolutions:** build into Solar Lance or Cinder Crown by combining upgrade ranks.
 - **Four tide phases:** a readable opening, rising pressure, black-water surge, and the final boss stretch.
 - **A fairer boss fight:** The Drowned telegraphs aimed shots and alternating eight-way volleys before firing.
 - **Distinct enemy roles:** Wisps swarm, Brutes telegraph a locked-in rush, and Moths mark a flank before swooping.
@@ -57,7 +58,7 @@ godot-headless --path . --script res://tests/smoke_test.gd
 godot-headless --path . --script res://tests/full_run_test.gd
 ```
 
-The smoke test exercises movement, pulse, orbiting embers, Brute and Moth wind-ups, upgrades, pause/resume, and victory. The deterministic full-run test drives a bot through every tide phase and checks all warned attacks. GitHub Actions runs both tests.
+The smoke test exercises movement, pulse, orbiting embers, Brute and Moth wind-ups, evolution requirements and effects, pause/resume, and victory. The deterministic full-run test drives a bot through every tide phase and checks all warned attacks. GitHub Actions runs both tests.
 
 ## Project layout
 

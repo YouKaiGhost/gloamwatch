@@ -225,10 +225,16 @@ func _draw_upgrade(size: Vector2) -> void:
 	for i in range(mini(3, cards.size())):
 		var rect := Rect2(start_x + float(i) * (card_width + gap), 226, card_width, card_height)
 		var hovered := rect.has_point(_pointer_position)
+		var is_evolution := str(cards[i].get("id", "")).begins_with("evo_")
 		_button_regions.append({"id": "upgrade_%d" % i, "rect": rect})
 		var fill := Color(0.052, 0.11, 0.13, 0.97) if not hovered else Color(0.074, 0.15, 0.16, 0.99)
 		var border := Color(0.78, 0.66, 0.43, 0.56) if not hovered else Color("#f0cf8b")
+		if is_evolution:
+			border = Color("#82d7cf", 0.76) if not hovered else Color("#b5fff0")
 		_panel(rect, fill, border)
+		if is_evolution:
+			_text(_tr("进化祝福", "EVOLUTION"), Vector2(rect.position.x + card_width * 0.5,
+					rect.position.y + 35), 10, Color("#8ce0d4"), true)
 		var icon := str(cards[i].get("icon", "✦"))
 		draw_circle(Vector2(rect.position.x + card_width * 0.5, rect.position.y + 75), 38,
 				Color(0.91, 0.68, 0.34, 0.11))

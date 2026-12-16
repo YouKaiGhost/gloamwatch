@@ -101,6 +101,35 @@ func _run() -> void:
 	game.call("_finish_run", true)
 	assert(game.state == "victory", "A completed run should reach the victory screen.")
 	assert(game.best_score > 0, "A completed run should produce a score.")
+
+	game.call("_start_run")
+	game.upgrade_ranks = {"power": 3, "haste": 2, "pulse": 1}
+	game.world.player.orbit_count = 3
+	var available_evolutions: Array[Dictionary] = game.available_evolutions()
+	assert(available_evolutions.size() == 2, "Both evolution recipes should unlock at their thresholds.")
+	game.call("_show_upgrade")
+	var offered_evolution := false
+	for choice in game.upgrade_choices:
+		if str(choice["id"]).begins_with("evo_"):
+			offered_evolution = true
+	assert(offered_evolution, "An unlocked evolution should be guaranteed in the next draft.")
+	game.call("_set_state", "playing")
+	var initial_damage: int = game.world.player.attack_damage
+	game.upgrade_choices = [available_evolutions[0]]
+	game.pending_upgrades = 1
+	game.call("_set_state", "upgrade")
+	game.call("_choose_upgrade", 0)
+	assert(game.world.player.starfire, "Solar Lance should visually evolve the lantern bolts.")
+	assert(game.world.player.attack_damage == initial_damage + 2, "Solar Lance should add bolt damage.")
+	assert(game.chosen_evolutions.has("evo_starfire"), "Chosen evolutions should not be offered again.")
+	var remaining_evolutions: Array[Dictionary] = game.available_evolutions()
+	assert(remaining_evolutions.size() == 1, "The selected evolution should be removed from future drafts.")
+	game.upgrade_choices = [remaining_evolutions[0]]
+	game.pending_upgrades = 1
+	game.call("_set_state", "upgrade")
+	game.call("_choose_upgrade", 0)
+	assert(game.world.player.orbit_crown, "Cinder Crown should evolve the orbiting embers.")
+	assert(game.world.player.pulse_damage == 4, "Cinder Crown should empower the pulse.")
 	game.audio.shutdown()
 	root.remove_child(game)
 	game.free()
