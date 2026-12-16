@@ -149,6 +149,24 @@ func closest_enemy(from: Vector2, max_distance: float) -> Node2D:
 	return nearest
 
 
+func closest_enemy_to_point(
+	from: Vector2,
+	focus_point: Vector2,
+	max_distance: float,
+	focus_radius: float = 160.0
+) -> Node2D:
+	var focused_enemy: Node2D
+	var closest_focus_distance := focus_radius
+	for enemy in enemies:
+		if enemy.is_dead or from.distance_to(enemy.position) > max_distance:
+			continue
+		var focus_distance: float = focus_point.distance_to(enemy.position)
+		if focus_distance < closest_focus_distance:
+			focused_enemy = enemy
+			closest_focus_distance = focus_distance
+	return focused_enemy
+
+
 func spawn_bolt(from: Vector2, direction: Vector2, damage: int, speed: float,
 		extra_pierce: int, starfire: bool = false) -> void:
 	var bolt = BoltScript.new()

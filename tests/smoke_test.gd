@@ -103,6 +103,20 @@ func _run() -> void:
 	assert(game.best_score > 0, "A completed run should produce a score.")
 
 	game.call("_start_run")
+	var cursor_target = game.world.spawn_enemy("wisp", 1.0)
+	var other_target = game.world.spawn_enemy("wisp", 1.0)
+	cursor_target.position = game.world.player.position + Vector2(130.0, 0.0)
+	other_target.position = game.world.player.position + Vector2(0.0, 130.0)
+	var focused = game.world.closest_enemy_to_point(
+		game.world.player.position, cursor_target.position + Vector2(12.0, 0.0), 430.0, 64.0
+	)
+	assert(focused == cursor_target, "Mouse focus should prioritize the shade under the cursor.")
+	assert(
+		game.world.closest_enemy_to_point(
+			game.world.player.position, Vector2(12000.0, 12000.0), 430.0, 64.0
+		) == null,
+		"Mouse focus should fall back when the cursor is not near a shade."
+	)
 	game.upgrade_ranks = {"power": 3, "haste": 2, "pulse": 1}
 	game.world.player.orbit_count = 3
 	var available_evolutions: Array[Dictionary] = game.available_evolutions()

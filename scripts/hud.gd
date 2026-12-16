@@ -118,7 +118,8 @@ func _draw_menu(size: Vector2) -> void:
 			Vector2(center_x, 395), 13, Color("#99aaa5"), true)
 	_button(Rect2(center_x - 143, 431, 286, 55),
 			_tr("开始守夜", "BEGIN THE WATCH"), "start", true)
-	_text(_tr("WASD 移动    SPACE 灯火脉冲    自动索敌", "WASD MOVE    SPACE PULSE    AUTO-AIM"),
+	_text(_tr("WASD 移动    SPACE 脉冲    Shift + 鼠标指定潮影",
+			"WASD MOVE    SPACE PULSE    SHIFT + MOUSE TO FOCUS"),
 			Vector2(center_x, 526), 12, Color("#b5c3b9"), true)
 	_text(_tr("ESC 暂停  ·  L 切换语言  ·  M 音乐  ·  F11 全屏",
 			"ESC PAUSE  ·  L LANGUAGE  ·  M MUSIC  ·  F11 FULLSCREEN"),
@@ -206,7 +207,7 @@ func _draw_game_hud(size: Vector2) -> void:
 	_text(_tr("就绪", "READY") if pulse_cooldown <= 0.0 else "%.1fs" % pulse_cooldown,
 			pulse_center + Vector2(0, 19), 9, Color("#9fb0a4"), true)
 	_text(_tr("灯火脉冲", "LANTERN PULSE"), Vector2(size.x - 81, size.y - 47), 9, Color("#8f9f97"), true)
-	_text(_tr("移动躲避 · 灵焰自动追踪最近的潮影", "KEEP MOVING · EMBERS SEEK THE NEAREST SHADE"),
+	_text(_tr("移动躲避 · Shift + 鼠标可指定潮影", "DODGE · HOLD SHIFT + MOUSE TO FOCUS A SHADE"),
 			Vector2(34, size.y - 53), 10, Color(0.68, 0.76, 0.7, 0.68))
 
 

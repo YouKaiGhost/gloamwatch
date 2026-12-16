@@ -58,7 +58,13 @@ func simulate(delta: float, world, controls: Dictionary = {}) -> void:
 		world.trigger_pulse(self)
 
 	if _attack_timer <= 0.0:
-		var target = world.closest_enemy(position, attack_range)
+		var target
+		if Input.is_key_pressed(KEY_SHIFT):
+			target = world.closest_enemy_to_point(
+				position, get_global_mouse_position(), attack_range, 160.0
+			)
+		if target == null:
+			target = world.closest_enemy(position, attack_range)
 		if target != null:
 			_look_direction = (target.position - position).normalized()
 			world.spawn_bolt(position + _look_direction * 15.0, _look_direction,

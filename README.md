@@ -20,13 +20,14 @@ Open `project.godot` in **Godot 4.8** and press **F6** (or F5 to run the project
 |---|---|
 | `W A S D` | Move |
 | `Space` | Lantern pulse — damage and push nearby shades |
+| `Shift` + mouse | Prioritize a shade under the cursor |
 | `Esc` / `P` | Pause / resume |
 | `1` / `2` / `3` | Choose an upgrade |
 | `L` | Toggle Chinese / English |
 | `M` | Toggle music |
 | `F11` | Toggle fullscreen |
 
-Lantern bolts automatically seek the nearest shadow. Gather the amber embers they leave behind, choose a new blessing each time you level up, and survive the five-minute watch. The Drowned arrives in the final stretch.
+Lantern bolts automatically seek the nearest shadow; hold **Shift** and point at a shade to prioritize it. Gather the amber embers they leave behind, choose a new blessing each time you level up, and survive the five-minute watch. The Drowned arrives in the final stretch.
 
 ## What’s inside
 
