@@ -18,6 +18,10 @@ var is_brute_winding: bool = false
 var is_brute_charging: bool = false
 var brute_charge_direction: Vector2 = Vector2.ZERO
 var brute_charge_target: Vector2 = Vector2.ZERO
+var is_moth_winding: bool = false
+var is_moth_swooping: bool = false
+var moth_swoop_direction: Vector2 = Vector2.ZERO
+var moth_swoop_target: Vector2 = Vector2.ZERO
 
 var _knockback: Vector2 = Vector2.ZERO
 var _flash: float = 0.0
@@ -28,6 +32,9 @@ var _attack_count: int = 0
 var _brute_windup_timer: float = 0.0
 var _brute_charge_timer: float = 0.0
 var _brute_recovery_timer: float = 0.0
+var _moth_windup_timer: float = 0.0
+var _moth_swoop_timer: float = 0.0
+var _moth_recovery_timer: float = 0.0
 var _body_color: Color = Color("#786d9f")
 
 
@@ -48,6 +55,7 @@ func setup(enemy_kind: String, difficulty: float, rng: RandomNumberGenerator) ->
 			radius = 14.0
 			xp_value = 2
 			_body_color = Color("#a66e91")
+			attack_timer = 1.55
 		"drowned":
 			max_hp = 74 + int(difficulty * 7.0)
 			speed = 35.0 + minf(difficulty * 1.2, 12.0)
@@ -127,6 +135,40 @@ func simulate(delta: float, target: Vector2) -> void:
 			_knockback = Vector2.ZERO
 			queue_redraw()
 			return
+	if kind == "moth":
+		if is_moth_swooping:
+			position += moth_swoop_direction * 330.0 * delta + _knockback * delta
+			_moth_swoop_timer -= delta
+			if _moth_swoop_timer <= 0.0:
+				is_moth_swooping = false
+				_moth_recovery_timer = 0.68
+				attack_timer = 3.1
+			_knockback = _knockback.move_toward(Vector2.ZERO, 460.0 * delta)
+			queue_redraw()
+			return
+		if _moth_recovery_timer > 0.0:
+			_moth_recovery_timer = maxf(0.0, _moth_recovery_timer - delta)
+			position += (direction * speed * 0.35 + _knockback) * delta
+			_knockback = _knockback.move_toward(Vector2.ZERO, 460.0 * delta)
+			queue_redraw()
+			return
+		if is_moth_winding:
+			_moth_windup_timer -= delta
+			if _moth_windup_timer <= 0.0:
+				is_moth_winding = false
+				is_moth_swooping = true
+				_moth_swoop_timer = 0.42
+			queue_redraw()
+			return
+		attack_timer -= delta
+		if attack_timer <= 0.0:
+			is_moth_winding = true
+			_moth_windup_timer = 0.48
+			moth_swoop_target = target
+			moth_swoop_direction = direction
+			_knockback = Vector2.ZERO
+			queue_redraw()
+			return
 
 	var drift := Vector2(cos(_clock * 2.2 + _phase), sin(_clock * 2.7 + _phase)) * 5.0
 	position += (direction * speed + drift + _knockback) * delta
@@ -162,6 +204,17 @@ func interrupt_brute_charge() -> void:
 	queue_redraw()
 
 
+func interrupt_moth_swoop() -> void:
+	if not is_moth_swooping:
+		return
+	is_moth_swooping = false
+	_moth_swoop_timer = 0.0
+	_moth_recovery_timer = 0.82
+	attack_timer = 2.8
+	_knockback = -moth_swoop_direction * 100.0
+	queue_redraw()
+
+
 func _draw() -> void:
 	var float_y := sin(_clock * 3.0 + _phase) * 2.0
 	var body := _body_color
@@ -171,6 +224,10 @@ func _draw() -> void:
 		body = Color("#e7aa70")
 	elif is_brute_charging:
 		body = Color("#ee8c69")
+	elif is_moth_winding:
+		body = Color("#f0c083")
+	elif is_moth_swooping:
+		body = Color("#f4a1bf")
 	var glow := body
 	glow.a = 0.11 if kind != "drowned" else 0.16
 
@@ -238,6 +295,15 @@ func _draw() -> void:
 			draw_line(Vector2(-radius * 0.72, float_y + 2), Vector2(radius * 0.68, float_y + 2),
 					Color("#8393a0", 0.55), 2.0, true)
 		"moth":
+			if is_moth_winding:
+				var aim_local := moth_swoop_target - global_position
+				draw_line(Vector2.ZERO, aim_local, Color(1.0, 0.48, 0.7, 0.42), 2.2, true)
+				draw_circle(aim_local, 19.0, Color(1.0, 0.39, 0.69, 0.08))
+				draw_arc(aim_local, 19.0 + absf(sin(_clock * 17.0)) * 3.0,
+						0.0, TAU, 36, Color("#f1a0c4"), 2.0, true)
+			elif is_moth_swooping:
+				draw_line(-moth_swoop_direction * 32.0, Vector2.ZERO,
+						Color(1.0, 0.55, 0.74, 0.5), 4.0, true)
 			var wing_color := body.lightened(0.1)
 			draw_colored_polygon(PackedVector2Array([
 				Vector2(-2, float_y), Vector2(-radius * 1.6, float_y - 12),

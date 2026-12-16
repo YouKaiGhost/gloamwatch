@@ -61,6 +61,23 @@ func _run() -> void:
 	game.world.enemies.erase(brute)
 	brute.queue_free()
 
+	var moth = game.world.spawn_enemy("moth", 1.0)
+	moth.position = game.world.player.position + Vector2(220.0, 0.0)
+	moth.attack_timer = 0.0
+	moth.simulate(0.01, game.world.player.position)
+	assert(moth.is_moth_winding, "A Moth should telegraph before its swoop.")
+	var locked_swoop_direction: Vector2 = moth.moth_swoop_direction
+	moth.simulate(0.5, game.world.player.position + Vector2(0.0, 180.0))
+	assert(moth.is_moth_swooping, "A Moth should swoop after its warning.")
+	assert(moth.moth_swoop_direction.distance_to(locked_swoop_direction) < 0.001,
+			"The Moth swoop direction should stay locked during its wind-up.")
+	var before_swoop: Vector2 = moth.position
+	moth.simulate(0.1, game.world.player.position)
+	assert(moth.position.distance_to(before_swoop) > 20.0, "A swooping Moth should dart quickly.")
+	moth.is_dead = true
+	game.world.enemies.erase(moth)
+	moth.queue_free()
+
 	for i in range(75):
 		game.call("_process", 0.016)
 		await process_frame

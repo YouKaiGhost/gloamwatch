@@ -29,10 +29,12 @@ var _visual_time: float = 0.0
 var _pulse_position := Vector2.ZERO
 var _pulse_age: float = 1.0
 var _death_reported: bool = false
+var _player_previous_position := Vector2.ZERO
 var boss_attacks_fired: int = 0
 var boss_aimed_attacks_fired: int = 0
 var boss_radial_attacks_fired: int = 0
 var brute_charges_started: int = 0
+var moth_swoops_started: int = 0
 
 
 func _ready() -> void:
@@ -76,6 +78,7 @@ func start_run() -> void:
 		child.queue_free()
 	player = KeeperScript.new()
 	player.position = arena_center() + Vector2(-4.0, 72.0)
+	_player_previous_position = player.position
 	player.z_index = 20
 	add_child(player)
 	enemies.clear()
@@ -89,6 +92,7 @@ func start_run() -> void:
 	boss_aimed_attacks_fired = 0
 	boss_radial_attacks_fired = 0
 	brute_charges_started = 0
+	moth_swoops_started = 0
 	_visual_time = 0.0
 	queue_redraw()
 
@@ -107,6 +111,7 @@ func simulate(delta: float, controls: Dictionary = {}) -> void:
 		queue_redraw()
 		return
 
+	_player_previous_position = player.position
 	player.simulate(delta, self, controls)
 	_update_enemies(delta)
 	_update_bolts(delta)
@@ -221,9 +226,13 @@ func _update_enemies(delta: float) -> void:
 		var previous_position: Vector2 = enemy.position
 		var was_brute_charging: bool = enemy.is_brute_charging
 		var was_brute_winding: bool = enemy.is_brute_winding
+		var was_moth_swooping: bool = enemy.is_moth_swooping
+		var was_moth_winding: bool = enemy.is_moth_winding
 		enemy.simulate(delta, player.position)
 		if enemy.kind == "brute" and not was_brute_winding and enemy.is_brute_winding:
 			brute_charges_started += 1
+		if enemy.kind == "moth" and not was_moth_winding and enemy.is_moth_winding:
+			moth_swoops_started += 1
 		if enemy.kind == "drowned" and enemy.tick_boss_attack(delta, player.position):
 			boss_attacks_fired += 1
 			if enemy.radial_attack:
@@ -247,20 +256,41 @@ func _update_enemies(delta: float) -> void:
 					break
 		var contact_distance: float = player.collision_radius + enemy.radius - 1.0
 		var regular_contact: bool = player.position.distance_to(enemy.position) <= contact_distance
-		var brute_charge_contact := false
-		if enemy.kind == "brute" and (was_brute_charging or enemy.is_brute_charging):
-			brute_charge_contact = _distance_to_segment(player.position, previous_position, enemy.position) <= contact_distance
-		if not enemy.is_dead and (regular_contact or brute_charge_contact):
+		var relative_start: Vector2 = previous_position - _player_previous_position
+		var relative_end: Vector2 = enemy.position - player.position
+		var swept_contact: bool = _distance_to_segment(Vector2.ZERO, relative_start, relative_end) <= contact_distance
+		var brute_charge_contact: bool = (
+			enemy.kind == "brute"
+			and (was_brute_charging or enemy.is_brute_charging)
+			and swept_contact
+		)
+		var moth_swoop_contact: bool = (
+			enemy.kind == "moth"
+			and (was_moth_swooping or enemy.is_moth_swooping)
+			and swept_contact
+		)
+		if not enemy.is_dead and (regular_contact or swept_contact):
 			var impact_direction: Vector2 = (player.position - enemy.position).normalized()
 			if impact_direction == Vector2.ZERO:
-				impact_direction = -enemy.brute_charge_direction if enemy.kind == "brute" else Vector2.RIGHT
-			var impact_force := 320.0 if brute_charge_contact else 82.0
+				if brute_charge_contact:
+					impact_direction = -enemy.brute_charge_direction
+				elif moth_swoop_contact:
+					impact_direction = -enemy.moth_swoop_direction
+				else:
+					impact_direction = Vector2.RIGHT
+			var impact_force: float = 82.0
+			if brute_charge_contact:
+				impact_force = 320.0
+			elif moth_swoop_contact:
+				impact_force = 245.0
 			if player.take_hit(impact_direction * impact_force):
 				player_hit.emit(player.health)
 				_burst(player.position, Color("#ff8c82"), 16, 115.0)
 				enemy.push((enemy.position - player.position).normalized(), 210.0)
 				if brute_charge_contact:
 					enemy.interrupt_brute_charge()
+				if moth_swoop_contact:
+					enemy.interrupt_moth_swoop()
 				if player.health <= 0 and not _death_reported:
 					_death_reported = true
 					player_died.emit()
