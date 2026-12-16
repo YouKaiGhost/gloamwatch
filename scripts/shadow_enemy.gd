@@ -9,11 +9,17 @@ var radius: float = 12.0
 var xp_value: int = 1
 var is_dead: bool = false
 var attack_timer: float = 2.4
+var is_charging: bool = false
+var radial_attack: bool = false
+var charge_target: Vector2 = Vector2.ZERO
+var attacks_fired: int = 0
 
 var _knockback: Vector2 = Vector2.ZERO
 var _flash: float = 0.0
 var _clock: float = 0.0
 var _phase: float = 0.0
+var _charge_timer: float = 0.0
+var _attack_count: int = 0
 var _body_color: Color = Color("#786d9f")
 
 
@@ -39,7 +45,7 @@ func setup(enemy_kind: String, difficulty: float, rng: RandomNumberGenerator) ->
 			radius = 34.0
 			xp_value = 12
 			_body_color = Color("#5d405f")
-			attack_timer = 2.0
+			attack_timer = 1.8
 		_:
 			max_hp = 1 + int(maxf(0.0, difficulty - 1.0) * 0.18)
 			speed = 66.0 + minf(difficulty * 2.8, 24.0)
@@ -47,6 +53,30 @@ func setup(enemy_kind: String, difficulty: float, rng: RandomNumberGenerator) ->
 			xp_value = 1
 			_body_color = Color("#8876ae")
 	hp = max_hp
+
+
+func tick_boss_attack(delta: float, target: Vector2) -> bool:
+	if kind != "drowned" or is_dead:
+		return false
+	if is_charging:
+		_charge_timer -= delta
+		if _charge_timer <= 0.0:
+			is_charging = false
+			attack_timer = 5.0
+			attacks_fired += 1
+			queue_redraw()
+			return true
+		return false
+
+	attack_timer -= delta
+	if attack_timer <= 0.0:
+		is_charging = true
+		_charge_timer = 1.05
+		radial_attack = _attack_count % 2 == 1
+		_attack_count += 1
+		charge_target = target
+		queue_redraw()
+	return false
 
 
 func simulate(delta: float, target: Vector2) -> void:
@@ -85,6 +115,28 @@ func _draw() -> void:
 	glow.a = 0.11 if kind != "drowned" else 0.16
 
 	if kind == "drowned":
+		if is_charging:
+			var charge_strength := 0.12 + 0.08 * absf(sin(_clock * 15.0))
+			draw_circle(Vector2.ZERO, radius + 24.0, Color(1.0, 0.25, 0.37, charge_strength))
+			if radial_attack:
+				var charge_progress := 1.0 - clampf(_charge_timer / 1.05, 0.0, 1.0)
+				var warning_radius := lerpf(radius + 22.0, radius + 112.0, charge_progress)
+				draw_arc(Vector2.ZERO, warning_radius, 0.0, TAU, 88,
+						Color(1.0, 0.33, 0.44, 0.68), 2.5, true)
+				for i in range(8):
+					var warning_dir := Vector2.RIGHT.rotated(TAU * float(i) / 8.0 + _clock * 0.05)
+					draw_line(warning_dir * (radius + 8.0), warning_dir * (warning_radius + 12.0),
+							Color(1.0, 0.46, 0.5, 0.48), 1.5, true)
+			else:
+				var target_local := charge_target - global_position
+				draw_line(Vector2.ZERO, target_local, Color(1.0, 0.34, 0.44, 0.34), 2.0, true)
+				draw_circle(target_local, 23.0, Color(1.0, 0.24, 0.35, 0.10))
+				draw_arc(target_local, 23.0 + absf(sin(_clock * 13.0)) * 4.0, 0.0, TAU, 44,
+						Color(1.0, 0.47, 0.51, 0.86), 2.2, true)
+				draw_line(target_local + Vector2(-30, 0), target_local + Vector2(-15, 0),
+						Color("#ff9a9e"), 2.0, true)
+				draw_line(target_local + Vector2(15, 0), target_local + Vector2(30, 0),
+						Color("#ff9a9e"), 2.0, true)
 		draw_circle(Vector2.ZERO, radius + 15.0, glow)
 		draw_arc(Vector2.ZERO, radius + 9.0 + sin(_clock * 2.0) * 2.0, 0.0, TAU, 72,
 				Color(0.8, 0.52, 0.75, 0.45), 2.0, true)

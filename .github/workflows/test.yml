@@ -30,3 +30,6 @@ jobs:
 
       - name: Run gameplay smoke test
         run: godot --headless --path . --script res://tests/smoke_test.gd
+
+      - name: Simulate a full five-minute watch
+        run: godot --headless --path . --script res://tests/full_run_test.gd

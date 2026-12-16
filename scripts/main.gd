@@ -5,6 +5,57 @@ const HudScript = preload("res://scripts/hud.gd")
 const AudioScript = preload("res://scripts/audio_manager.gd")
 
 const RUN_LENGTH := 300.0
+const RUN_PHASES := [
+	{
+		"end": 60.0,
+		"title_zh": "潮线 I · 雾起",
+		"title_en": "TIDE I · FIRST MIST",
+		"subtitle_zh": "潮影正在试探海岸。",
+		"subtitle_en": "The shades are testing the shore.",
+		"interval": 2.5,
+		"floor": 2.1,
+		"cap": 17,
+		"pack": 0.0,
+		"triple": 0.0
+	},
+	{
+		"end": 145.0,
+		"title_zh": "潮线 II · 回潮",
+		"title_en": "TIDE II · RETURNING TIDE",
+		"subtitle_zh": "更快的潮影正在靠近。",
+		"subtitle_en": "Faster shadows are closing in.",
+		"interval": 1.95,
+		"floor": 1.55,
+		"cap": 27,
+		"pack": 0.3,
+		"triple": 0.0
+	},
+	{
+		"end": 205.0,
+		"title_zh": "潮线 III · 黑水",
+		"title_en": "TIDE III · BLACK WATER",
+		"subtitle_zh": "海雾正在吞没礁石。",
+		"subtitle_en": "The black water is rising.",
+		"interval": 1.52,
+		"floor": 1.18,
+		"cap": 38,
+		"pack": 0.42,
+		"triple": 0.1
+	},
+	{
+		"end": RUN_LENGTH,
+		"title_zh": "黎明之前 · 溺亡者",
+		"title_en": "BEFORE DAWN · THE DROWNED",
+		"subtitle_zh": "看清预警，躲开红色标记。",
+		"subtitle_en": "Read the warning. Leave the red mark.",
+		"interval": 1.45,
+		"floor": 1.15,
+		"cap": 34,
+		"pack": 0.32,
+		"triple": 0.06
+	}
+]
+
 const UPGRADE_POOL := [
 	{
 		"id": "power",
@@ -77,9 +128,12 @@ var kills: int = 0
 var score: int = 0
 var best_time: float = 0.0
 var best_score: int = 0
+var persist_records: bool = true
 var pending_upgrades: int = 0
 var upgrade_choices: Array = []
 var _boss_spawned: bool = false
+var phase_index: int = -1
+var phase_banner_timer: float = 0.0
 var _rng := RandomNumberGenerator.new()
 
 
@@ -117,15 +171,20 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	simulate_step(delta)
+
+
+func simulate_step(delta: float, controls: Dictionary = {}, refresh_hud: bool = true) -> void:
 	if state == "playing":
 		run_time = minf(RUN_LENGTH, run_time + delta)
 		_update_spawning(delta)
-		world.simulate(delta)
+		world.simulate(delta, controls)
 		if state == "playing" and run_time >= RUN_LENGTH:
 			_finish_run(true)
 	else:
 		world.animate(delta)
-	_update_hud()
+	if refresh_hud:
+		_update_hud()
 
 
 func _input(event: InputEvent) -> void:
@@ -174,6 +233,8 @@ func _start_run() -> void:
 	pending_upgrades = 0
 	upgrade_choices.clear()
 	_boss_spawned = false
+	phase_index = -1
+	phase_banner_timer = 0.0
 	_set_state("playing")
 	audio.start_music()
 
@@ -191,6 +252,12 @@ func _return_to_menu() -> void:
 
 
 func _update_spawning(delta: float) -> void:
+	phase_banner_timer = maxf(0.0, phase_banner_timer - delta)
+	var next_phase := _phase_for_time(run_time)
+	if next_phase != phase_index:
+		phase_index = next_phase
+		phase_banner_timer = 3.8
+
 	if not _boss_spawned and run_time >= 205.0:
 		_boss_spawned = true
 		world.spawn_enemy("drowned", 1.0 + run_time / 52.0)
@@ -199,26 +266,50 @@ func _update_spawning(delta: float) -> void:
 	if spawn_timer > 0.0:
 		return
 
-	var living_cap := 38 + int(run_time / 65.0) * 3
-	if world.get_enemy_count() < living_cap:
+	var phase: Dictionary = RUN_PHASES[phase_index]
+	if world.get_enemy_count() < int(phase["cap"]):
 		var difficulty := 1.0 + run_time / 48.0
 		var count := 1
-		if run_time > 72.0 and _rng.randf() < 0.3:
+		if _rng.randf() < float(phase["pack"]):
 			count = 2
-		if run_time > 165.0 and _rng.randf() < 0.12:
+		if _rng.randf() < float(phase["triple"]):
 			count = 3
 		for i in range(count):
-			var roll := _rng.randf()
-			var kind := "wisp"
-			if run_time > 35.0 and roll < 0.22:
-				kind = "brute"
-			elif run_time > 88.0 and roll > 0.76:
-				kind = "moth"
-			elif run_time > 185.0 and roll < 0.42:
-				kind = "moth"
-			world.spawn_enemy(kind, difficulty)
-	var interval := maxf(0.58, 2.25 - run_time * 0.0052)
+			world.spawn_enemy(_pick_enemy_kind(), difficulty)
+	var phase_start: float = 0.0 if phase_index == 0 else float(RUN_PHASES[phase_index - 1]["end"])
+	var phase_age := run_time - phase_start
+	var interval := maxf(float(phase["floor"]), float(phase["interval"]) - phase_age * 0.0035)
 	spawn_timer = interval * _rng.randf_range(0.78, 1.2)
+
+
+func _phase_for_time(time: float) -> int:
+	for index in range(RUN_PHASES.size() - 1):
+		if time < float(RUN_PHASES[index]["end"]):
+			return index
+	return RUN_PHASES.size() - 1
+
+
+func _pick_enemy_kind() -> String:
+	var roll := _rng.randf()
+	match phase_index:
+		0:
+			return "wisp"
+		1:
+			if roll < 0.18:
+				return "brute"
+			if run_time >= 88.0 and roll > 0.82:
+				return "moth"
+		2:
+			if roll < 0.34:
+				return "brute"
+			if roll > 0.66:
+				return "moth"
+		_:
+			if roll < 0.3:
+				return "brute"
+			if roll > 0.58:
+				return "moth"
+	return "wisp"
 
 
 func _on_player_hit(_health: int) -> void:
@@ -260,6 +351,7 @@ func _on_pulse_fired() -> void:
 
 
 func _on_boss_spawned() -> void:
+	phase_banner_timer = maxf(phase_banner_timer, 4.2)
 	audio.play_effect("boss")
 
 
@@ -299,7 +391,8 @@ func _finish_run(won: bool) -> void:
 		best_time = run_time
 	if score > best_score:
 		best_score = score
-	_save_record()
+	if persist_records:
+		_save_record()
 	_set_state("victory" if won else "game_over")
 
 
@@ -322,6 +415,7 @@ func _update_hud() -> void:
 		maximum_health = world.player.max_health
 		pulse_cooldown = world.player.pulse_cooldown
 		pulse_cooldown_max = world.player.pulse_cooldown_max
+	var current_phase: Dictionary = RUN_PHASES[clampi(phase_index, 0, RUN_PHASES.size() - 1)]
 	var data := {
 		"elapsed": run_time,
 		"duration": RUN_LENGTH,
@@ -337,6 +431,11 @@ func _update_hud() -> void:
 		"pulse_cooldown": pulse_cooldown,
 		"pulse_cooldown_max": pulse_cooldown_max,
 		"boss_ratio": world.boss_health_ratio() if world != null else -1.0,
+		"phase_banner": phase_banner_timer,
+		"phase_title_zh": current_phase["title_zh"],
+		"phase_title_en": current_phase["title_en"],
+		"phase_subtitle_zh": current_phase["subtitle_zh"],
+		"phase_subtitle_en": current_phase["subtitle_en"],
 		"music_enabled": audio._music_enabled if audio != null else true,
 		"upgrades": upgrade_choices
 	}

@@ -169,6 +169,19 @@ func _draw_game_hud(size: Vector2) -> void:
 		_progress(Rect2(size.x * 0.5 - 190, 116, 380, 7), boss_ratio,
 				Color("#c97889"), Color(0.19, 0.1, 0.18, 0.8))
 
+	var phase_banner := float(data.get("phase_banner", 0.0))
+	if phase_banner > 0.0:
+		var phase_rect := Rect2(size.x * 0.5 - 202, 139, 404, 66)
+		var phase_fill := Color(0.018, 0.045, 0.058, 0.9)
+		phase_fill.a *= clampf(phase_banner, 0.35, 1.0)
+		var phase_border := Color(0.78, 0.63, 0.39, 0.48)
+		phase_border.a *= clampf(phase_banner, 0.4, 1.0)
+		_panel(phase_rect, phase_fill, phase_border)
+		_text(_tr(str(data.get("phase_title_zh", "")), str(data.get("phase_title_en", ""))),
+				Vector2(size.x * 0.5, 165), 17, Color("#f0d195"), true)
+		_text(_tr(str(data.get("phase_subtitle_zh", "")), str(data.get("phase_subtitle_en", ""))),
+				Vector2(size.x * 0.5, 190), 11, Color("#b2c0b3"), true)
+
 	var xp_bar := Rect2(34, size.y - 28, size.x - 68, 6)
 	var xp_ratio := float(data.get("xp", 0)) / maxf(1.0, float(data.get("xp_goal", 5)))
 	_progress(xp_bar, xp_ratio, Color("#e5b66e"), Color(0.39, 0.46, 0.43, 0.44))

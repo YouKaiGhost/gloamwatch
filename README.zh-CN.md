@@ -32,6 +32,8 @@
 
 - **完整游戏流程：** 标题画面、五分钟生存、升级三选一、暂停、失败和黎明结算。
 - **七种可叠加升级：** 强化灵焰、提升攻速、穿透、射程、移动速度、生命值和脉冲范围。
+- **四段潮汐节奏：** 开局适应、压力上升、黑水涌来，最后进入 Boss 战。
+- **可读的 Boss 攻击：** 「溺亡者」会先预警瞄准射击，并交替释放八向弹幕。
 - **三种潮影与 Boss：** 游荡的幽灵、重型巨影、迅捷飞蛾，以及潮渊巨兽「溺亡者」。
 - **原创视觉：** 角色、海岸竞技场、特效和图标均由项目程序绘制，不依赖来源不明的素材包。
 - **原创合成音频：** 环境音乐和音效可通过 `tools/generate_audio.py` 重新生成。
@@ -49,9 +51,12 @@ godot-headless --path . --editor --quit
 
 # 运行无头玩法烟测
 godot-headless --path . --script res://tests/smoke_test.gd
+
+# 用确定性的测试玩家模拟完整五分钟
+godot-headless --path . --script res://tests/full_run_test.gd
 ```
 
-无头烟测会检查标题画面、角色移动、游戏运行、升级、暂停/继续和胜利结算。GitHub Actions 也会自动运行这项检查。
+无头烟测会检查移动、脉冲、升级、暂停/继续和胜利结算。完整跑局测试会用可复现的 Bot 跑过全部潮汐阶段，并检查 Boss 的两种预警攻击。GitHub Actions 会自动运行两项测试。
 
 ## 目录结构
 
@@ -67,6 +72,7 @@ assets/fonts/             Noto Sans SC（SIL 开源字体许可）
 assets/screenshots/       标题和游戏截图
 tools/generate_audio.py   重新生成原创 WAV 文件
 tests/smoke_test.gd       无头玩法烟测
+tests/full_run_test.gd    五分钟确定性 Bot 跑局
 ```
 
 ## 许可

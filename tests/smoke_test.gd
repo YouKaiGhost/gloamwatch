@@ -12,6 +12,7 @@ func _run() -> void:
 	root.add_child(game)
 	await process_frame
 	game.set_process(false)
+	game.persist_records = false
 	game.audio.set_enabled(false)
 	assert(game.state == "menu", "Game should start at the title screen.")
 

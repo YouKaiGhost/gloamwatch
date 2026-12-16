@@ -22,13 +22,19 @@ var _look_direction: Vector2 = Vector2.RIGHT
 var _velocity: Vector2 = Vector2.ZERO
 
 
-func simulate(delta: float, world) -> void:
+func simulate(delta: float, world, controls: Dictionary = {}) -> void:
 	_attack_timer = maxf(0.0, _attack_timer - delta)
 	_invulnerability_timer = maxf(0.0, _invulnerability_timer - delta)
 	_pulse_flash = maxf(0.0, _pulse_flash - delta)
 	pulse_cooldown = maxf(0.0, pulse_cooldown - delta)
 
-	var movement := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	var movement: Vector2
+	if controls.has("movement"):
+		movement = controls["movement"]
+		if movement.length_squared() > 1.0:
+			movement = movement.normalized()
+	else:
+		movement = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	if movement.length_squared() > 0.0:
 		_look_direction = movement
 		_walk_clock += delta * 11.0
@@ -36,7 +42,8 @@ func simulate(delta: float, world) -> void:
 	position += _velocity * delta
 	position = world.clamp_to_arena(position, collision_radius + 4.0)
 
-	if Input.is_action_just_pressed("lantern_pulse") and pulse_cooldown <= 0.0:
+	var pulse_pressed := bool(controls["pulse"]) if controls.has("pulse") else Input.is_action_just_pressed("lantern_pulse")
+	if pulse_pressed and pulse_cooldown <= 0.0:
 		pulse_cooldown = pulse_cooldown_max
 		_pulse_flash = 0.45
 		world.trigger_pulse(self)

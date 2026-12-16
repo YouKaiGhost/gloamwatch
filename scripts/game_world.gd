@@ -29,6 +29,9 @@ var _visual_time: float = 0.0
 var _pulse_position := Vector2.ZERO
 var _pulse_age: float = 1.0
 var _death_reported: bool = false
+var boss_attacks_fired: int = 0
+var boss_aimed_attacks_fired: int = 0
+var boss_radial_attacks_fired: int = 0
 
 
 func _ready() -> void:
@@ -81,6 +84,9 @@ func start_run() -> void:
 	_particles.clear()
 	_pulse_age = 1.0
 	_death_reported = false
+	boss_attacks_fired = 0
+	boss_aimed_attacks_fired = 0
+	boss_radial_attacks_fired = 0
 	_visual_time = 0.0
 	queue_redraw()
 
@@ -91,7 +97,7 @@ func animate(delta: float) -> void:
 	queue_redraw()
 
 
-func simulate(delta: float) -> void:
+func simulate(delta: float, controls: Dictionary = {}) -> void:
 	_visual_time += delta
 	_pulse_age = minf(1.0, _pulse_age + delta)
 	if player == null or _death_reported:
@@ -99,7 +105,7 @@ func simulate(delta: float) -> void:
 		queue_redraw()
 		return
 
-	player.simulate(delta, self)
+	player.simulate(delta, self, controls)
 	_update_enemies(delta)
 	_update_bolts(delta)
 	_update_dark_bolts(delta)
@@ -203,11 +209,16 @@ func _update_enemies(delta: float) -> void:
 		if enemy.is_dead:
 			continue
 		enemy.simulate(delta, player.position)
-		if enemy.kind == "drowned":
-			enemy.attack_timer -= delta
-			if enemy.attack_timer <= 0.0:
-				enemy.attack_timer = 4.2
-				_spawn_dark_bolt(enemy.position, player.position)
+		if enemy.kind == "drowned" and enemy.tick_boss_attack(delta, player.position):
+			boss_attacks_fired += 1
+			if enemy.radial_attack:
+				boss_radial_attacks_fired += 1
+				for i in range(8):
+					var direction := Vector2.RIGHT.rotated(TAU * float(i) / 8.0)
+					_spawn_dark_bolt(enemy.position, enemy.position + direction * 120.0)
+			else:
+				boss_aimed_attacks_fired += 1
+				_spawn_dark_bolt(enemy.position, enemy.charge_target)
 		if player.position.distance_to(enemy.position) <= player.collision_radius + enemy.radius - 1.0:
 			if player.take_hit():
 				player_hit.emit(player.health)
