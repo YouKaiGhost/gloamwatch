@@ -140,8 +140,8 @@ func _draw_menu(size: Vector2) -> void:
 			Vector2(center_x, 395), 13, Color("#99aaa5"), true)
 	_button(Rect2(center_x - 143, 431, 286, 55),
 			_tr("开始守夜", "BEGIN THE WATCH"), "start", true)
-	_text(_tr("WASD 移动    SPACE 脉冲    Shift + 鼠标指定潮影",
-			"WASD MOVE    SPACE PULSE    SHIFT + MOUSE TO FOCUS"),
+	_text(_tr("WASD 移动    E 灯影步    SPACE 脉冲    Shift + 鼠标指定潮影",
+			"WASD MOVE    E DASH    SPACE PULSE    SHIFT + MOUSE TO FOCUS"),
 			Vector2(center_x, 526), 12, Color("#b5c3b9"), true)
 	_text(_tr("ESC 暂停  ·  L 切换语言  ·  M 音乐  ·  F11 全屏",
 			"ESC PAUSE  ·  L LANGUAGE  ·  M MUSIC  ·  F11 FULLSCREEN"),
@@ -217,6 +217,20 @@ func _draw_game_hud(size: Vector2) -> void:
 		_text(_tr("环绕余烬 ×%d" % orbit_count, "EMBER ORBITS ×%d" % orbit_count),
 				Vector2(size.x - 81, size.y - 145), 10, Color("#f0ce84"), true)
 
+	var dash_center := Vector2(size.x - 165, size.y - 94)
+	draw_circle(dash_center, 27, Color(0.025, 0.056, 0.065, 0.83))
+	draw_arc(dash_center, 27.0, 0.0, TAU, 48, Color(0.68, 0.75, 0.66, 0.24), 1.0, true)
+	var dash_max := maxf(0.1, float(data.get("dash_cooldown_max", 3.2)))
+	var dash_cooldown := float(data.get("dash_cooldown", 0.0))
+	var dash_ready_ratio := 1.0 - clampf(dash_cooldown / dash_max, 0.0, 1.0)
+	if dash_ready_ratio > 0.0:
+		draw_arc(dash_center, 27.0, -PI * 0.5, -PI * 0.5 + TAU * dash_ready_ratio, 48,
+				Color("#8de0d5"), 2.5, true)
+	_text("E", dash_center + Vector2(0, 4), 11, Color("#bfeae2"), true)
+	_text(_tr("就绪", "READY") if dash_cooldown <= 0.0 else "%.1fs" % dash_cooldown,
+			dash_center + Vector2(0, 16), 8, Color("#9fb0a4"), true)
+	_text(_tr("灯影步", "DASH"), Vector2(dash_center.x, size.y - 47), 9, Color("#8f9f97"), true)
+
 	var pulse_center := Vector2(size.x - 81, size.y - 94)
 	draw_circle(pulse_center, 37, Color(0.025, 0.056, 0.065, 0.83))
 	draw_arc(pulse_center, 37.0, 0.0, TAU, 60, Color(0.68, 0.75, 0.66, 0.24), 1.0, true)
@@ -230,7 +244,7 @@ func _draw_game_hud(size: Vector2) -> void:
 	_text(_tr("就绪", "READY") if pulse_cooldown <= 0.0 else "%.1fs" % pulse_cooldown,
 			pulse_center + Vector2(0, 19), 9, Color("#9fb0a4"), true)
 	_text(_tr("灯火脉冲", "LANTERN PULSE"), Vector2(size.x - 81, size.y - 47), 9, Color("#8f9f97"), true)
-	_text(_tr("移动躲避 · Shift + 鼠标可指定潮影", "DODGE · HOLD SHIFT + MOUSE TO FOCUS A SHADE"),
+	_text(_tr("移动躲避 · E 灯影步 · Shift + 鼠标指定潮影", "DODGE · E TO DASH · SHIFT + MOUSE TO FOCUS A SHADE"),
 			Vector2(34, size.y - 53), 10, Color(0.68, 0.76, 0.7, 0.68))
 
 

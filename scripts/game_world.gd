@@ -8,6 +8,7 @@ signal xp_collected(amount: int)
 signal health_collected
 signal bolt_fired
 signal pulse_fired
+signal dash_triggered
 signal boss_spawned
 
 const KeeperScript = preload("res://scripts/player.gd")

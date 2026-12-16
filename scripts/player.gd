@@ -11,6 +11,8 @@ var pulse_radius: float = 158.0
 var pulse_damage: int = 2
 var pulse_cooldown_max: float = 7.5
 var pulse_cooldown: float = 0.0
+var dash_cooldown_max: float = 3.2
+var dash_cooldown: float = 0.0
 var orbit_count: int = 0
 var orbit_damage: int = 1
 var orbit_radius: float = 49.0
@@ -21,6 +23,9 @@ var health: int = 5
 var max_health: int = 5
 var collision_radius: float = 13.0
 
+const DASH_SPEED := 760.0
+const DASH_DURATION := 0.15
+
 var _attack_timer: float = 0.15
 var _invulnerability_timer: float = 0.0
 var _pulse_flash: float = 0.0
@@ -28,6 +33,8 @@ var _walk_clock: float = 0.0
 var _look_direction: Vector2 = Vector2.RIGHT
 var _velocity: Vector2 = Vector2.ZERO
 var _orbit_clock: float = 0.0
+var _dash_timer: float = 0.0
+var _dash_direction: Vector2 = Vector2.RIGHT
 
 
 func simulate(delta: float, world, controls: Dictionary = {}) -> void:
@@ -35,6 +42,7 @@ func simulate(delta: float, world, controls: Dictionary = {}) -> void:
 	_invulnerability_timer = maxf(0.0, _invulnerability_timer - delta)
 	_pulse_flash = maxf(0.0, _pulse_flash - delta)
 	pulse_cooldown = maxf(0.0, pulse_cooldown - delta)
+	dash_cooldown = maxf(0.0, dash_cooldown - delta)
 	_orbit_clock = fposmod(_orbit_clock + delta * orbit_speed, TAU)
 
 	var movement: Vector2
@@ -47,8 +55,21 @@ func simulate(delta: float, world, controls: Dictionary = {}) -> void:
 	if movement.length_squared() > 0.0:
 		_look_direction = movement
 		_walk_clock += delta * 11.0
-	_velocity = _velocity.move_toward(movement * move_speed, 1500.0 * delta)
-	position += _velocity * delta
+
+	var dash_pressed := bool(controls["dash"]) if controls.has("dash") else Input.is_action_just_pressed("dash")
+	if dash_pressed and dash_cooldown <= 0.0 and _dash_timer <= 0.0:
+		dash_cooldown = dash_cooldown_max
+		_dash_timer = DASH_DURATION
+		_dash_direction = movement.normalized() if movement.length_squared() > 0.0 else _look_direction
+		_invulnerability_timer = maxf(_invulnerability_timer, 0.26)
+		world.dash_triggered.emit()
+	if _dash_timer > 0.0:
+		_dash_timer = maxf(0.0, _dash_timer - delta)
+		position += _dash_direction * DASH_SPEED * delta
+		_velocity = _dash_direction * move_speed
+	else:
+		_velocity = _velocity.move_toward(movement * move_speed, 1500.0 * delta)
+		position += _velocity * delta
 	position = world.clamp_to_arena(position, collision_radius + 4.0)
 
 	var pulse_pressed := bool(controls["pulse"]) if controls.has("pulse") else Input.is_action_just_pressed("lantern_pulse")
@@ -102,6 +123,15 @@ func _draw() -> void:
 	var bob := sin(_walk_clock) * 1.4
 	var shadow_color := Color(0.015, 0.026, 0.034, 0.45)
 	_draw_oval(Vector2(0, 12), Vector2(17, 7), shadow_color)
+
+	if _dash_timer > 0.0:
+		var dash_alpha := clampf(_dash_timer / DASH_DURATION, 0.0, 1.0)
+		draw_line(-_dash_direction * 72.0, -_dash_direction * 12.0,
+				Color(0.76, 0.95, 0.92, dash_alpha * 0.5), 7.0, true)
+		draw_line(-_dash_direction * 56.0, -_dash_direction * 18.0,
+				Color(0.95, 1.0, 0.94, dash_alpha * 0.75), 2.2, true)
+		draw_arc(Vector2.ZERO, 19.0 + (1.0 - dash_alpha) * 8.0, 0.0, TAU, 28,
+				Color(0.78, 0.97, 0.93, dash_alpha * 0.7), 1.8, true)
 
 	if _pulse_flash > 0.0:
 		var pulse_alpha: float = clampf(_pulse_flash / 0.45, 0.0, 1.0)

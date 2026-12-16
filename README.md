@@ -21,6 +21,7 @@ Open `project.godot` in **Godot 4.8** and press **F6** (or F5 to run the project
 | Input | Action |
 |---|---|
 | `W A S D` | Move |
+| `E` | Shade Step dash — brief invulnerability, short cooldown |
 | `Space` | Lantern pulse — damage and push nearby shades |
 | `Shift` + mouse | Prioritize a shade under the cursor |
 | `Esc` / `P` | Pause / resume |
@@ -34,6 +35,7 @@ Lantern bolts automatically seek the nearest shadow; hold **Shift** and point at
 ## What’s inside
 
 - **A complete run loop:** title screen, five-minute survival run, level-up drafts, pause, defeat and dawn screens.
+- **Evasive Shade Step:** press `E` for a short invulnerable dash through charges and volleys.
 - **Eight stackable upgrades:** stronger and faster bolts, extra pierce, more range, speed, health, a wider pulse, and orbiting embers.
 - **Two one-time evolutions:** build into Solar Lance or Cinder Crown by combining upgrade ranks.
 - **Four tide phases:** a readable opening, rising pressure, black-water surge, and the final boss stretch.
@@ -62,7 +64,7 @@ godot-headless --path . --script res://tests/smoke_test.gd
 godot-headless --path . --script res://tests/full_run_test.gd
 ```
 
-The smoke test exercises movement, pulse, orbiting embers, Brute/Moth/Bellcaller warnings, evolution requirements and effects, pause/resume, and victory. The deterministic full-run test drives a bot through every tide phase and checks all warned attacks. GitHub Actions runs both tests.
+The smoke test exercises settings, movement, dash, pulse, orbiting embers, Brute/Moth/Bellcaller warnings, evolution requirements and effects, pause/resume, and victory. The deterministic full-run test drives a bot through every tide phase and checks all warned attacks. GitHub Actions runs both tests.
 
 ## Project layout
 

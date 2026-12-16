@@ -118,6 +118,7 @@ def main() -> None:
     write_wav("hurt.wav", tone(0.28, 190.0, 88.0, 0.22, "saw", ((2, 0.15),), 0.025))
     write_wav("level.wav", make_chord((523.25, 659.25, 783.99), 0.62, 0.2))
     write_wav("boss.wav", tone(0.9, 72.0, 44.0, 0.3, "saw", ((2, 0.27), (3, 0.08)), 0.03))
+    write_wav("dash.wav", tone(0.22, 900.0, 280.0, 0.16, "triangle", ((2, 0.16),), 0.07))
 
 
 if __name__ == "__main__":

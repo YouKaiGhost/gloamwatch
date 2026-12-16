@@ -197,6 +197,7 @@ func _ready() -> void:
 	world.health_collected.connect(_on_health_collected)
 	world.bolt_fired.connect(_on_bolt_fired)
 	world.pulse_fired.connect(_on_pulse_fired)
+	world.dash_triggered.connect(_on_dash_triggered)
 	world.boss_spawned.connect(_on_boss_spawned)
 
 	_load_record()
@@ -391,6 +392,10 @@ func _on_pulse_fired() -> void:
 	audio.play_effect("pulse")
 
 
+func _on_dash_triggered() -> void:
+	audio.play_effect("dash")
+
+
 func _on_boss_spawned() -> void:
 	phase_banner_timer = maxf(phase_banner_timer, 4.2)
 	audio.play_effect("boss")
@@ -509,11 +514,15 @@ func _update_hud() -> void:
 	var maximum_health := 5
 	var pulse_cooldown := 0.0
 	var pulse_cooldown_max := 7.5
+	var dash_cooldown := 0.0
+	var dash_cooldown_max := 3.2
 	if world != null and world.player != null:
 		current_health = world.player.health
 		maximum_health = world.player.max_health
 		pulse_cooldown = world.player.pulse_cooldown
 		pulse_cooldown_max = world.player.pulse_cooldown_max
+		dash_cooldown = world.player.dash_cooldown
+		dash_cooldown_max = world.player.dash_cooldown_max
 	var current_phase: Dictionary = RUN_PHASES[clampi(phase_index, 0, RUN_PHASES.size() - 1)]
 	var data := {
 		"elapsed": run_time,
@@ -529,6 +538,8 @@ func _update_hud() -> void:
 		"best_score": best_score,
 		"pulse_cooldown": pulse_cooldown,
 		"pulse_cooldown_max": pulse_cooldown_max,
+		"dash_cooldown": dash_cooldown,
+		"dash_cooldown_max": dash_cooldown_max,
 		"orbit_count": world.player.orbit_count if world != null and world.player != null else 0,
 		"orbit_damage": world.player.orbit_damage if world != null and world.player != null else 0,
 		"boss_ratio": world.boss_health_ratio() if world != null else -1.0,

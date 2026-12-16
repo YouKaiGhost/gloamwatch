@@ -5,6 +5,7 @@ const EFFECT_PATHS := {
 	"shot": "res://assets/audio/shot.wav",
 	"collect": "res://assets/audio/collect.wav",
 	"pulse": "res://assets/audio/pulse.wav",
+	"dash": "res://assets/audio/dash.wav",
 	"hurt": "res://assets/audio/hurt.wav",
 	"level": "res://assets/audio/level.wav",
 	"boss": "res://assets/audio/boss.wav"

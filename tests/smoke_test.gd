@@ -35,6 +35,12 @@ func _run() -> void:
 	Input.action_release("move_right")
 	assert(game.world.player.position.x > start_x + 20.0, "WASD movement should move the keeper.")
 
+	var before_dash: Vector2 = game.world.player.position
+	game.simulate_step(0.05, {"movement": Vector2.RIGHT, "dash": true})
+	assert(game.world.player.dash_cooldown > 0.0, "Pressing dash should start its cooldown.")
+	assert(game.world.player.position.x > before_dash.x + 20.0, "Dash should move the keeper quickly.")
+	assert(not game.world.player.take_hit(), "Dash should grant a brief invulnerability window.")
+
 	var pulse_target = game.world.spawn_enemy("wisp", 1.0)
 	pulse_target.position = game.world.player.position + Vector2(48.0, 0.0)
 	game.world.trigger_pulse(game.world.player)
