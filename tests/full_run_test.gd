@@ -74,6 +74,8 @@ func _run() -> void:
 		failure = "no Brute charge warning was triggered"
 	elif game.world.moth_swoops_started < 1:
 		failure = "no Moth swoop warning was triggered"
+	elif game.world.bell_shots_fired < 1:
+		failure = "no Bellcaller shot was fired"
 	elif game.chosen_evolutions.is_empty():
 		failure = "no evolution was selected (ranks=%s, orbits=%d)" % [
 			str(game.upgrade_ranks),
@@ -86,7 +88,7 @@ func _run() -> void:
 		return
 
 	print(
-		"FULL_RUN_TEST: PASS — time=%.1fs kills=%d level=%d orbits=%d evolutions=%d brute_charges=%d moth_swoops=%d boss_attacks=%d radial=%d"
+		"FULL_RUN_TEST: PASS — time=%.1fs kills=%d level=%d orbits=%d evolutions=%d brute_charges=%d moth_swoops=%d bell_shots=%d boss_attacks=%d radial=%d"
 		% [
 			game.run_time,
 			game.kills,
@@ -95,6 +97,7 @@ func _run() -> void:
 			game.chosen_evolutions.size(),
 			game.world.brute_charges_started,
 			game.world.moth_swoops_started,
+			game.world.bell_shots_fired,
 			game.world.boss_attacks_fired,
 			game.world.boss_radial_attacks_fired
 		]
@@ -122,7 +125,7 @@ func _bot_movement(game) -> Vector2:
 	if center_offset.length() > game_world.arena_radius() * 0.70:
 		var inward := -center_offset.normalized()
 		movement = (movement * 0.3 + inward * 0.7).normalized()
-	var nearest = game_world.closest_enemy(player.position, 230.0)
+	var nearest = game_world.closest_enemy(player.position, 350.0)
 	var avoidance := Vector2.ZERO
 	for enemy in game_world.enemies:
 		if enemy.is_dead:
@@ -137,7 +140,12 @@ func _bot_movement(game) -> Vector2:
 	if nearest != null:
 		var away: Vector2 = player.position - nearest.position
 		if away.length_squared() > 0.0:
-			if nearest.kind == "moth" and nearest.is_moth_winding:
+			if nearest.kind == "bellcaller" and nearest.is_bell_winding:
+				var sidestep: Vector2 = (nearest.bell_target - nearest.position).orthogonal()
+				if sidestep.dot(movement) < 0.0:
+					sidestep = -sidestep
+				movement = sidestep
+			elif nearest.kind == "moth" and nearest.is_moth_winding:
 				var sidestep: Vector2 = nearest.moth_swoop_direction.orthogonal()
 				if sidestep.dot(movement) < 0.0:
 					sidestep = -sidestep
@@ -171,6 +179,29 @@ func _bot_movement(game) -> Vector2:
 					movement = dodge_direction
 			elif away.length() < 190.0:
 				movement = (movement * 0.22 + away.normalized() * 0.78).normalized()
+
+	var winding_bellcaller
+	var bellcaller_distance := INF
+	for enemy in game_world.enemies:
+		if enemy.kind != "bellcaller" or not enemy.is_bell_winding:
+			continue
+		var distance_to_bellcaller: float = player.position.distance_to(enemy.position)
+		if distance_to_bellcaller < bellcaller_distance:
+			winding_bellcaller = enemy
+			bellcaller_distance = distance_to_bellcaller
+	var urgent_bell_warning := false
+	if winding_bellcaller != null:
+		urgent_bell_warning = (
+			bellcaller_distance < 380.0
+			and player.position.distance_to(winding_bellcaller.bell_target) < 120.0
+			and (nearest == null or player.position.distance_to(nearest.position) > 105.0)
+		)
+	if urgent_bell_warning:
+		var aim_direction: Vector2 = (winding_bellcaller.bell_target - winding_bellcaller.position).normalized()
+		var dodge_direction: Vector2 = aim_direction.orthogonal()
+		if dodge_direction.dot(movement) < 0.0:
+			dodge_direction = -dodge_direction
+		movement = dodge_direction
 
 	for dark_bolt in game_world.dark_bolts:
 		var offset: Vector2 = player.position - dark_bolt.position

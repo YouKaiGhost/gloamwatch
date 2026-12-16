@@ -330,14 +330,18 @@ func _pick_enemy_kind() -> String:
 			if run_time >= 88.0 and roll > 0.82:
 				return "moth"
 		2:
-			if roll < 0.34:
-				return "brute"
-			if roll > 0.66:
-				return "moth"
-		_:
 			if roll < 0.3:
 				return "brute"
-			if roll > 0.58:
+			if roll > 0.98 and world.get_enemy_count_by_kind("bellcaller") == 0:
+				return "bellcaller"
+			if roll > 0.7:
+				return "moth"
+		_:
+			if roll < 0.26:
+				return "brute"
+			if roll > 0.95 and world.get_enemy_count_by_kind("bellcaller") == 0:
+				return "bellcaller"
+			if roll > 0.6:
 				return "moth"
 	return "wisp"
 

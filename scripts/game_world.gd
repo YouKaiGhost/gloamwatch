@@ -35,6 +35,7 @@ var boss_aimed_attacks_fired: int = 0
 var boss_radial_attacks_fired: int = 0
 var brute_charges_started: int = 0
 var moth_swoops_started: int = 0
+var bell_shots_fired: int = 0
 
 
 func _ready() -> void:
@@ -93,6 +94,7 @@ func start_run() -> void:
 	boss_radial_attacks_fired = 0
 	brute_charges_started = 0
 	moth_swoops_started = 0
+	bell_shots_fired = 0
 	_visual_time = 0.0
 	queue_redraw()
 
@@ -130,7 +132,12 @@ func spawn_enemy(kind: String, difficulty: float) -> Node2D:
 	enemy.z_index = 8
 	add_child(enemy)
 	enemies.append(enemy)
-	_burst(spawn_point, Color("#a985be") if kind != "drowned" else Color("#dc8e9b"), 7, 42.0)
+	var spawn_color := Color("#a985be")
+	if kind == "drowned":
+		spawn_color = Color("#dc8e9b")
+	elif kind == "bellcaller":
+		spawn_color = Color("#78d8ce")
+	_burst(spawn_point, spawn_color, 7, 42.0)
 	if kind == "drowned":
 		boss_spawned.emit()
 	return enemy
@@ -248,6 +255,14 @@ func get_enemy_count() -> int:
 	return enemies.size()
 
 
+func get_enemy_count_by_kind(kind: String) -> int:
+	var count := 0
+	for enemy in enemies:
+		if not enemy.is_dead and enemy.kind == kind:
+			count += 1
+	return count
+
+
 func _update_enemies(delta: float) -> void:
 	var orbit_positions: Array[Vector2] = []
 	if player.orbit_count > 0:
@@ -275,6 +290,9 @@ func _update_enemies(delta: float) -> void:
 			else:
 				boss_aimed_attacks_fired += 1
 				_spawn_dark_bolt(enemy.position, enemy.charge_target)
+		if enemy.kind == "bellcaller" and enemy.tick_bell_attack(delta, player.position):
+			bell_shots_fired += 1
+			_spawn_dark_bolt(enemy.position, enemy.bell_target, Color("#68d6d0"), 155.0)
 		if not orbit_positions.is_empty() and enemy.orbit_hit_cooldown <= 0.0:
 			for orbit_position in orbit_positions:
 				if orbit_position.distance_to(enemy.position) <= enemy.radius + 9.0:
@@ -389,9 +407,14 @@ func _update_orbs(delta: float) -> void:
 	_cleanup_collected_orbs()
 
 
-func _spawn_dark_bolt(origin: Vector2, target: Vector2) -> void:
+func _spawn_dark_bolt(
+	origin: Vector2,
+	target: Vector2,
+	shot_color: Color = Color("#6a3455"),
+	shot_speed: float = 190.0
+) -> void:
 	var bolt = DarkBoltScript.new()
-	bolt.setup(origin, target)
+	bolt.setup(origin, target, shot_color, shot_speed)
 	bolt.z_index = 13
 	add_child(bolt)
 	dark_bolts.append(bolt)

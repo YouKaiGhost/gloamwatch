@@ -22,6 +22,9 @@ var is_moth_winding: bool = false
 var is_moth_swooping: bool = false
 var moth_swoop_direction: Vector2 = Vector2.ZERO
 var moth_swoop_target: Vector2 = Vector2.ZERO
+var is_bell_winding: bool = false
+var bell_target: Vector2 = Vector2.ZERO
+var bell_shots_fired: int = 0
 
 var _knockback: Vector2 = Vector2.ZERO
 var _flash: float = 0.0
@@ -35,6 +38,7 @@ var _brute_recovery_timer: float = 0.0
 var _moth_windup_timer: float = 0.0
 var _moth_swoop_timer: float = 0.0
 var _moth_recovery_timer: float = 0.0
+var _bell_windup_timer: float = 0.0
 var _body_color: Color = Color("#786d9f")
 
 
@@ -56,6 +60,13 @@ func setup(enemy_kind: String, difficulty: float, rng: RandomNumberGenerator) ->
 			xp_value = 2
 			_body_color = Color("#a66e91")
 			attack_timer = 1.55
+		"bellcaller":
+			max_hp = 4 + int(maxf(0.0, difficulty - 1.0) * 0.35)
+			speed = 34.0 + minf(difficulty * 0.9, 9.0)
+			radius = 16.0
+			xp_value = 3
+			_body_color = Color("#587e8c")
+			attack_timer = 1.45
 		"drowned":
 			max_hp = 74 + int(difficulty * 7.0)
 			speed = 35.0 + minf(difficulty * 1.2, 12.0)
@@ -92,6 +103,28 @@ func tick_boss_attack(delta: float, target: Vector2) -> bool:
 		radial_attack = _attack_count % 2 == 1
 		_attack_count += 1
 		charge_target = target
+		queue_redraw()
+	return false
+
+
+func tick_bell_attack(delta: float, target: Vector2) -> bool:
+	if kind != "bellcaller" or is_dead:
+		return false
+	if is_bell_winding:
+		_bell_windup_timer -= delta
+		if _bell_windup_timer <= 0.0:
+			is_bell_winding = false
+			attack_timer = 3.8
+			bell_shots_fired += 1
+			queue_redraw()
+			return true
+		return false
+
+	attack_timer -= delta
+	if attack_timer <= 0.0:
+		is_bell_winding = true
+		_bell_windup_timer = 0.82
+		bell_target = target
 		queue_redraw()
 	return false
 
@@ -169,6 +202,21 @@ func simulate(delta: float, target: Vector2) -> void:
 			_knockback = Vector2.ZERO
 			queue_redraw()
 			return
+	if kind == "bellcaller":
+		if is_bell_winding:
+			queue_redraw()
+			return
+		var distance_to_target := global_position.distance_to(target)
+		var approach_direction := direction
+		if distance_to_target < 215.0:
+			approach_direction = -direction
+		elif distance_to_target < 315.0:
+			approach_direction = (direction.orthogonal() * 0.85 + direction * 0.2).normalized()
+		var drift := Vector2(cos(_clock * 2.0 + _phase), sin(_clock * 2.7 + _phase)) * 4.0
+		position += (approach_direction * speed + drift + _knockback) * delta
+		_knockback = _knockback.move_toward(Vector2.ZERO, 460.0 * delta)
+		queue_redraw()
+		return
 
 	var drift := Vector2(cos(_clock * 2.2 + _phase), sin(_clock * 2.7 + _phase)) * 5.0
 	position += (direction * speed + drift + _knockback) * delta
@@ -228,6 +276,8 @@ func _draw() -> void:
 		body = Color("#f0c083")
 	elif is_moth_swooping:
 		body = Color("#f4a1bf")
+	elif is_bell_winding:
+		body = Color("#9be0d5")
 	var glow := body
 	glow.a = 0.11 if kind != "drowned" else 0.16
 
@@ -272,6 +322,12 @@ func _draw() -> void:
 		return
 
 	draw_circle(Vector2.ZERO, radius + 7.0, glow)
+	if kind == "bellcaller" and is_bell_winding:
+		var aim_local := bell_target - global_position
+		draw_line(Vector2.ZERO, aim_local, Color(0.37, 0.91, 0.85, 0.34), 2.0, true)
+		draw_circle(aim_local, 22.0, Color(0.25, 0.9, 0.82, 0.08))
+		draw_arc(aim_local, 22.0 + absf(sin(_clock * 14.0)) * 3.0, 0.0, TAU, 40,
+				Color("#78e2d5"), 2.0, true)
 	match kind:
 		"brute":
 			if is_brute_winding:
@@ -316,6 +372,22 @@ func _draw() -> void:
 				Vector2(1, float_y + 7)
 			]), wing_color)
 			draw_circle(Vector2(0, float_y), radius * 0.62, Color("#392c48"))
+		"bellcaller":
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(-radius * 0.82, float_y - 4),
+				Vector2(-radius * 0.64, float_y - radius * 0.72),
+				Vector2(0, float_y - radius),
+				Vector2(radius * 0.64, float_y - radius * 0.72),
+				Vector2(radius * 0.82, float_y - 4),
+				Vector2(radius * 0.58, float_y + radius * 0.68),
+				Vector2(-radius * 0.58, float_y + radius * 0.68)
+			]), body)
+			draw_arc(Vector2(0, float_y - 3), radius * 0.62, 0.15, TAU - 0.15, 32,
+					Color("#a7e8d8", 0.58), 1.4, true)
+			draw_circle(Vector2(-4, float_y - 2), 2.2, Color("#9df8e8"))
+			draw_circle(Vector2(4, float_y - 2), 2.2, Color("#9df8e8"))
+			draw_line(Vector2(-4, float_y + 8), Vector2(0, float_y + 13),
+					Color("#b6eee0", 0.75), 1.6, true)
 		_:
 			draw_circle(Vector2(0, float_y), radius, body)
 			draw_arc(Vector2.ZERO, radius * 0.72, -2.5, 2.5, 28, Color("#c0a9d1", 0.55), 1.5, true)

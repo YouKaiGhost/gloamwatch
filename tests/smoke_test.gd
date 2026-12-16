@@ -117,6 +117,18 @@ func _run() -> void:
 		) == null,
 		"Mouse focus should fall back when the cursor is not near a shade."
 	)
+	var caller = game.world.spawn_enemy("bellcaller", 1.0)
+	caller.position = game.world.player.position + Vector2(280.0, 0.0)
+	caller.attack_timer = 0.0
+	assert(not caller.tick_bell_attack(0.01, game.world.player.position))
+	assert(caller.is_bell_winding, "A Bellcaller should warn before shooting.")
+	var locked_bell_target: Vector2 = caller.bell_target
+	assert(caller.tick_bell_attack(0.9, game.world.player.position + Vector2(0.0, 180.0)))
+	assert(caller.bell_target == locked_bell_target, "The Bellcaller shot should stay aimed at the warned position.")
+	caller.is_dead = true
+	game.world.enemies.erase(caller)
+	caller.queue_free()
+
 	game.upgrade_ranks = {"power": 3, "haste": 2, "pulse": 1}
 	game.world.player.orbit_count = 3
 	var available_evolutions: Array[Dictionary] = game.available_evolutions()
