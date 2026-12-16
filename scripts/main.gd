@@ -231,6 +231,8 @@ var _boss_spawned: bool = false
 var _next_boss_time: float = 375.0
 var phase_index: int = -1
 var phase_banner_timer: float = 0.0
+var _badge_toast_timer: float = 0.0
+var _badge_toast_entry: Dictionary = {}
 var _settings_return_state: String = "menu"
 var _rng := RandomNumberGenerator.new()
 
@@ -280,6 +282,8 @@ func _process(delta: float) -> void:
 
 
 func simulate_step(delta: float, controls: Dictionary = {}, refresh_hud: bool = true) -> void:
+	if _badge_toast_timer > 0.0:
+		_badge_toast_timer = maxf(0.0, _badge_toast_timer - delta)
 	if state == "playing":
 		if run_mode == "endless":
 			run_time += delta
@@ -356,6 +360,8 @@ func _start_run() -> void:
 	_next_boss_time = 375.0
 	phase_index = -1
 	phase_banner_timer = 0.0
+	_badge_toast_timer = 0.0
+	_badge_toast_entry = {}
 	_set_state("playing")
 	audio.start_music()
 
@@ -367,6 +373,8 @@ func _resume_run() -> void:
 
 func _return_to_menu() -> void:
 	run_mode = "standard"
+	_badge_toast_timer = 0.0
+	_badge_toast_entry = {}
 	if world != null:
 		world.start_run()
 		world.player = null
@@ -542,6 +550,11 @@ func _unlock_achievement(achievement_id: String) -> void:
 	if bool(achievements.get(achievement_id, false)):
 		return
 	achievements[achievement_id] = true
+	for achievement in ACHIEVEMENTS:
+		if achievement["id"] == achievement_id:
+			_badge_toast_entry = achievement.duplicate(true)
+			_badge_toast_timer = 3.6
+			break
 	if persist_records:
 		_save_achievements()
 
@@ -703,6 +716,9 @@ func _update_hud() -> void:
 		"achievements": achievement_list,
 		"achievement_count": achievement_count,
 		"achievement_total": achievement_list.size(),
+		"badge_toast": _badge_toast_timer,
+		"badge_toast_name_zh": str(_badge_toast_entry.get("name_zh", "")),
+		"badge_toast_name_en": str(_badge_toast_entry.get("name_en", "")),
 		"upgrades": upgrade_choices
 	}
 	hud.update_data(data)

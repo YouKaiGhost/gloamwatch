@@ -169,6 +169,8 @@ func _run() -> void:
 	assert(game.world.player.attack_damage == initial_damage + 2, "Solar Lance should add bolt damage.")
 	assert(game.chosen_evolutions.has("evo_starfire"), "Chosen evolutions should not be offered again.")
 	assert(bool(game.achievements.get("solar_lance", false)), "Solar Lance should unlock its badge.")
+	assert(str(game.hud.data.get("badge_toast_name_en", "")) == "Solar Lance",
+			"Unlocking a badge should show an immediate toast.")
 	var remaining_evolutions: Array[Dictionary] = game.available_evolutions()
 	assert(remaining_evolutions.size() == 1, "The selected evolution should be removed from future drafts.")
 	game.upgrade_choices = [remaining_evolutions[0]]

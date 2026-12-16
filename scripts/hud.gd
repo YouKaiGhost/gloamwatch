@@ -205,6 +205,21 @@ func _draw_game_hud(size: Vector2) -> void:
 	_text("%04d" % int(data.get("kills", 0)), Vector2(right_x, 57), 21, Color("#e4c88f"))
 	_button(Rect2(size.x - 67, 19, 42, 42), "Ⅱ", "pause", false, 20)
 
+	var badge_toast := float(data.get("badge_toast", 0.0))
+	if badge_toast > 0.0:
+		var toast_alpha := clampf(badge_toast, 0.0, 1.0)
+		var toast_rect := Rect2(24, 94, 240, 35)
+		_panel(toast_rect, Color(0.045, 0.095, 0.105, 0.93 * toast_alpha),
+				Color(0.86, 0.72, 0.43, 0.58 * toast_alpha))
+		draw_circle(Vector2(42, 111), 5.0, Color(0.95, 0.77, 0.45, toast_alpha))
+		draw_circle(Vector2(42, 111), 2.0, Color(1.0, 0.95, 0.8, toast_alpha))
+		_text(_tr("徽章点亮", "BADGE LIT"), Vector2(54, 107), 8,
+				Color(0.8, 0.86, 0.79, toast_alpha))
+		_text(
+			_tr(str(data.get("badge_toast_name_zh", "")), str(data.get("badge_toast_name_en", ""))),
+			Vector2(54, 121), 11, Color(1.0, 0.92, 0.72, toast_alpha)
+		)
+
 	var boss_ratio := float(data.get("boss_ratio", -1.0))
 	if boss_ratio >= 0.0:
 		var boss_enraged := bool(data.get("boss_enraged", false))
