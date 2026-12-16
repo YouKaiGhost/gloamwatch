@@ -13,8 +13,17 @@ func _run() -> void:
 	await process_frame
 	game.set_process(false)
 	game.persist_records = false
+	game.persist_settings = false
 	game.audio.set_enabled(false)
 	assert(game.state == "menu", "Game should start at the title screen.")
+	game.call("_open_settings")
+	assert(game.state == "settings", "The title screen should open settings.")
+	game.call("_on_setting_changed", "music_volume", 0.4)
+	assert(is_equal_approx(game.audio.music_volume, 0.4), "Settings should update music volume.")
+	game.call("_on_setting_changed", "effects_volume", 0.6)
+	assert(is_equal_approx(game.audio.effects_volume, 0.6), "Settings should update effect volume.")
+	game.call("_close_settings")
+	assert(game.state == "menu", "Settings should return to the title screen.")
 
 	game.call("_start_run")
 	assert(game.state == "playing", "Starting a run should enter gameplay.")

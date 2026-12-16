@@ -155,6 +155,7 @@ var score: int = 0
 var best_time: float = 0.0
 var best_score: int = 0
 var persist_records: bool = true
+var persist_settings: bool = true
 var pending_upgrades: int = 0
 var upgrade_choices: Array = []
 var upgrade_ranks: Dictionary = {}
@@ -162,6 +163,7 @@ var chosen_evolutions: Dictionary = {}
 var _boss_spawned: bool = false
 var phase_index: int = -1
 var phase_banner_timer: float = 0.0
+var _settings_return_state: String = "menu"
 var _rng := RandomNumberGenerator.new()
 
 
@@ -184,6 +186,9 @@ func _ready() -> void:
 	hud.menu_pressed.connect(_return_to_menu)
 	hud.upgrade_chosen.connect(_choose_upgrade)
 	hud.music_toggled.connect(_toggle_music)
+	hud.settings_pressed.connect(_open_settings)
+	hud.settings_closed.connect(_close_settings)
+	hud.setting_changed.connect(_on_setting_changed)
 
 	world.player_hit.connect(_on_player_hit)
 	world.player_died.connect(_on_player_died)
@@ -223,6 +228,8 @@ func _input(event: InputEvent) -> void:
 			_set_state("paused")
 		elif state == "paused":
 			_resume_run()
+		elif state == "settings":
+			_close_settings()
 	elif event.keycode == KEY_ENTER or event.keycode == KEY_KP_ENTER:
 		if state == "menu":
 			_start_run()
@@ -395,6 +402,29 @@ func _toggle_music() -> void:
 		_update_hud()
 
 
+func _open_settings() -> void:
+	if state != "menu" and state != "paused":
+		return
+	_settings_return_state = state
+	_set_state("settings")
+
+
+func _close_settings() -> void:
+	if state == "settings":
+		_set_state(_settings_return_state)
+
+
+func _on_setting_changed(setting_name: String, value: float) -> void:
+	match setting_name:
+		"music_volume":
+			audio.set_music_volume(value)
+		"effects_volume":
+			audio.set_effects_volume(value)
+	if persist_settings:
+		_save_settings()
+	_update_hud()
+
+
 func _show_upgrade() -> void:
 	var pool: Array = UPGRADE_POOL.duplicate(true)
 	upgrade_choices.clear()
@@ -508,6 +538,8 @@ func _update_hud() -> void:
 		"phase_subtitle_zh": current_phase["subtitle_zh"],
 		"phase_subtitle_en": current_phase["subtitle_en"],
 		"music_enabled": audio._music_enabled if audio != null else true,
+		"music_volume": audio.music_volume if audio != null else 1.0,
+		"effects_volume": audio.effects_volume if audio != null else 1.0,
 		"upgrades": upgrade_choices
 	}
 	hud.update_data(data)
@@ -518,10 +550,22 @@ func _load_record() -> void:
 	if config.load("user://gloamwatch.cfg") == OK:
 		best_time = float(config.get_value("record", "best_time", 0.0))
 		best_score = int(config.get_value("record", "best_score", 0))
+		if audio != null:
+			audio.set_music_volume(float(config.get_value("settings", "music_volume", 1.0)))
+			audio.set_effects_volume(float(config.get_value("settings", "effects_volume", 1.0)))
+
+
+func _save_settings() -> void:
+	var config := ConfigFile.new()
+	config.load("user://gloamwatch.cfg")
+	config.set_value("settings", "music_volume", audio.music_volume)
+	config.set_value("settings", "effects_volume", audio.effects_volume)
+	config.save("user://gloamwatch.cfg")
 
 
 func _save_record() -> void:
 	var config := ConfigFile.new()
+	config.load("user://gloamwatch.cfg")
 	config.set_value("record", "best_time", best_time)
 	config.set_value("record", "best_score", best_score)
 	config.save("user://gloamwatch.cfg")

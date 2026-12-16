@@ -8,6 +8,9 @@ signal restart_pressed
 signal menu_pressed
 signal upgrade_chosen(index: int)
 signal music_toggled
+signal settings_pressed
+signal settings_closed
+signal setting_changed(name: String, value: float)
 
 const FONT = preload("res://assets/fonts/NotoSansSC-UI.ttf")
 
@@ -74,12 +77,29 @@ func _activate(button_id: String) -> void:
 			toggle_language()
 		"music":
 			music_toggled.emit()
+		"settings":
+			settings_pressed.emit()
+		"settings_back":
+			settings_closed.emit()
+		"music_volume_down":
+			_change_volume("music_volume", -0.1)
+		"music_volume_up":
+			_change_volume("music_volume", 0.1)
+		"effects_volume_down":
+			_change_volume("effects_volume", -0.1)
+		"effects_volume_up":
+			_change_volume("effects_volume", 0.1)
 		"upgrade_0":
 			upgrade_chosen.emit(0)
 		"upgrade_1":
 			upgrade_chosen.emit(1)
 		"upgrade_2":
 			upgrade_chosen.emit(2)
+
+
+func _change_volume(setting_name: String, amount: float) -> void:
+	var current := float(data.get(setting_name, 1.0))
+	setting_changed.emit(setting_name, clampf(current + amount, 0.0, 1.0))
 
 
 func _draw() -> void:
@@ -94,6 +114,8 @@ func _draw() -> void:
 			_draw_game_hud(size)
 		"upgrade":
 			_draw_upgrade(size)
+		"settings":
+			_draw_settings(size)
 		"paused":
 			_draw_game_hud(size)
 			_draw_pause(size)
@@ -130,6 +152,7 @@ func _draw_menu(size: Vector2) -> void:
 	_button(Rect2(center_x + 130, 122, 70, 32),
 			"♫ " + _tr("开", "ON") if bool(data.get("music_enabled", true)) else "♫ " + _tr("关", "OFF"),
 			"music", false, 11)
+	_button(Rect2(center_x + 52, 122, 70, 32), _tr("设置", "SET"), "settings", false, 10)
 
 
 func _draw_game_hud(size: Vector2) -> void:
@@ -270,6 +293,54 @@ func _draw_pause(size: Vector2) -> void:
 			_tr("返回主菜单", "RETURN TO TITLE"), "menu", false, 11)
 	_button(Rect2(center_x + 126, panel.position.y + 20, 72, 32),
 			_tr("音乐", "MUSIC"), "music", false, 10)
+	_button(Rect2(center_x + 44, panel.position.y + 20, 72, 32),
+			_tr("设置", "SETTINGS"), "settings", false, 10)
+
+
+func _draw_settings(size: Vector2) -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.006, 0.018, 0.028, 0.78), true)
+	var center_x := size.x * 0.5
+	var panel := Rect2(center_x - 280, 124, 560, 472)
+	_panel(panel, Color(0.027, 0.065, 0.082, 0.98), Color(0.72, 0.73, 0.61, 0.38))
+	_text(_tr("灯塔设置", "LIGHTHOUSE SETTINGS"),
+			Vector2(center_x, panel.position.y + 52), 27, Color("#fff0bd"), true)
+	_text(_tr("调整守夜时的音量偏好。", "Tune the sound of the watch."),
+			Vector2(center_x, panel.position.y + 84), 12, Color("#9eafa5"), true)
+	_draw_volume_row(
+		_tr("环境音乐", "AMBIENCE"),
+		"music_volume",
+		float(data.get("music_volume", 1.0)),
+		center_x,
+		panel.position.y + 151
+	)
+	_draw_volume_row(
+		_tr("战斗音效", "SOUND EFFECTS"),
+		"effects_volume",
+		float(data.get("effects_volume", 1.0)),
+		center_x,
+		panel.position.y + 226
+	)
+	_button(Rect2(center_x - 136, panel.position.y + 306, 126, 40),
+			_tr("音乐：开", "MUSIC: ON") if bool(data.get("music_enabled", true))
+					else _tr("音乐：关", "MUSIC: OFF"),
+			"music", false, 11)
+	_button(Rect2(center_x + 10, panel.position.y + 306, 126, 40),
+			_tr("切换语言", "LANGUAGE"), "language", false, 11)
+	_text(_tr("也可按 M 切换音乐，L 切换语言。", "Press M for music and L for language."),
+			Vector2(center_x, panel.position.y + 382), 11, Color("#81958d"), true)
+	_button(Rect2(center_x - 132, panel.position.y + 414, 264, 42),
+			_tr("返回", "BACK"), "settings_back", true, 12)
+
+
+func _draw_volume_row(label: String, setting_name: String, value: float,
+		center_x: float, y: float) -> void:
+	_text(label, Vector2(center_x - 218, y + 6), 12, Color("#cad4c8"))
+	_button(Rect2(center_x - 132, y - 18, 38, 36), "−", setting_name + "_down", false, 17)
+	_progress(Rect2(center_x - 82, y - 3, 144, 6), value,
+			Color("#e8bf79"), Color(0.4, 0.49, 0.46, 0.45))
+	_button(Rect2(center_x + 72, y - 18, 38, 36), "+", setting_name + "_up", false, 17)
+	_text("%d%%" % int(round(value * 100.0)), Vector2(center_x + 164, y + 6),
+			12, Color("#f0d195"), true)
 
 
 func _draw_end_card(size: Vector2, won: bool) -> void:
