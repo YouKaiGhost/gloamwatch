@@ -592,6 +592,7 @@ func _update_hud() -> void:
 		"orbit_count": world.player.orbit_count if world != null and world.player != null else 0,
 		"orbit_damage": world.player.orbit_damage if world != null and world.player != null else 0,
 		"boss_ratio": world.boss_health_ratio() if world != null else -1.0,
+		"boss_enraged": world.boss_enraged() if world != null else false,
 		"phase_banner": phase_banner_timer,
 		"phase_title_zh": current_phase["title_zh"],
 		"phase_title_en": current_phase["title_en"],

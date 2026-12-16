@@ -252,6 +252,13 @@ func boss_health_ratio() -> float:
 	return -1.0
 
 
+func boss_enraged() -> bool:
+	for enemy in enemies:
+		if enemy.kind == "drowned" and not enemy.is_dead and enemy.enraged:
+			return true
+	return false
+
+
 func get_enemy_count() -> int:
 	return enemies.size()
 
@@ -285,12 +292,20 @@ func _update_enemies(delta: float) -> void:
 			boss_attacks_fired += 1
 			if enemy.radial_attack:
 				boss_radial_attacks_fired += 1
-				for i in range(8):
-					var direction := Vector2.RIGHT.rotated(TAU * float(i) / 8.0)
+				var bolt_count := 10 if enemy.enraged else 8
+				for i in range(bolt_count):
+					var direction := Vector2.RIGHT.rotated(TAU * float(i) / float(bolt_count))
 					_spawn_dark_bolt(enemy.position, enemy.position + direction * 120.0)
 			else:
 				boss_aimed_attacks_fired += 1
 				_spawn_dark_bolt(enemy.position, enemy.charge_target)
+				if enemy.enraged:
+					var aim_direction: Vector2 = (enemy.charge_target - enemy.position).normalized()
+					var target_distance: float = enemy.position.distance_to(enemy.charge_target)
+					for spread_angle in [-0.24, 0.24]:
+						var spread_direction := aim_direction.rotated(float(spread_angle))
+						_spawn_dark_bolt(enemy.position,
+								enemy.position + spread_direction * target_distance)
 		if enemy.kind == "bellcaller" and enemy.tick_bell_attack(delta, player.position):
 			bell_shots_fired += 1
 			_spawn_dark_bolt(enemy.position, enemy.bell_target, Color("#68d6d0"), 155.0)

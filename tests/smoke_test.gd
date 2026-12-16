@@ -191,6 +191,37 @@ func _run() -> void:
 			"Endless mode should summon another Drowned boss.")
 	game.call("_finish_run", false)
 	assert(game.state == "game_over", "An endless run should still finish when the keeper falls.")
+
+	game.call("_start_run")
+	var enrage_boss = game.world.spawn_enemy("drowned", 1.0)
+	enrage_boss.position = game.world.player.position + Vector2(260.0, 0.0)
+	enrage_boss.attack_timer = 0.0
+	enrage_boss.tick_boss_attack(0.01, game.world.player.position)
+	assert(enrage_boss.is_charging and not enrage_boss.radial_attack,
+			"A healthy Drowned should telegraph an aimed shot first.")
+	enrage_boss._charge_timer = 0.0
+	var bolts_before_boss: int = game.world.dark_bolts.size()
+	game.world._update_enemies(0.01)
+	assert(game.world.dark_bolts.size() == bolts_before_boss + 1,
+			"A healthy Drowned should fire one aimed bolt.")
+	enrage_boss.hp = int(enrage_boss.max_hp / 2) + 1
+	enrage_boss.take_damage(2, Vector2.RIGHT)
+	assert(enrage_boss.enraged, "The Drowned should enter its rage below half health.")
+	assert(game.world.boss_enraged(), "The world should report the boss enrage state.")
+	enrage_boss.is_charging = true
+	enrage_boss.radial_attack = false
+	enrage_boss._charge_timer = 0.0
+	bolts_before_boss = game.world.dark_bolts.size()
+	game.world._update_enemies(0.01)
+	assert(game.world.dark_bolts.size() == bolts_before_boss + 3,
+			"The enraged Drowned should fire a three-way aimed spread.")
+	enrage_boss.is_charging = true
+	enrage_boss.radial_attack = true
+	enrage_boss._charge_timer = 0.0
+	bolts_before_boss = game.world.dark_bolts.size()
+	game.world._update_enemies(0.01)
+	assert(game.world.dark_bolts.size() == bolts_before_boss + 10,
+			"The enraged Drowned should fire a ten-way radial volley.")
 	game.audio.shutdown()
 	root.remove_child(game)
 	game.free()

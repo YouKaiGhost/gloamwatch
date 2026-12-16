@@ -195,9 +195,15 @@ func _draw_game_hud(size: Vector2) -> void:
 
 	var boss_ratio := float(data.get("boss_ratio", -1.0))
 	if boss_ratio >= 0.0:
-		_text(_tr("潮渊巨兽 · 溺亡者", "THE DROWNED"), Vector2(size.x * 0.5, 108), 12, Color("#e2a0a5"), true)
+		var boss_enraged := bool(data.get("boss_enraged", false))
+		_text(
+			_tr("潮渊巨兽 · 溺亡者 · 狂潮", "THE DROWNED · TIDEBOUND") if boss_enraged
+					else _tr("潮渊巨兽 · 溺亡者", "THE DROWNED"),
+			Vector2(size.x * 0.5, 108), 12,
+			Color("#ffb27d") if boss_enraged else Color("#e2a0a5"), true
+		)
 		_progress(Rect2(size.x * 0.5 - 190, 116, 380, 7), boss_ratio,
-				Color("#c97889"), Color(0.19, 0.1, 0.18, 0.8))
+				Color("#ff9d6f") if boss_enraged else Color("#c97889"), Color(0.19, 0.1, 0.18, 0.8))
 
 	var phase_banner := float(data.get("phase_banner", 0.0))
 	if phase_banner > 0.0:

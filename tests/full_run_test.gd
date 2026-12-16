@@ -227,6 +227,7 @@ func _should_pulse(game) -> bool:
 	return false
 
 
+
 func _best_upgrade_index(game) -> int:
 	var best_index := 0
 	var best_score := -INF

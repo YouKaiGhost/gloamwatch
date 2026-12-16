@@ -41,7 +41,7 @@ Lantern bolts automatically seek the nearest shadow; hold **Shift** and point at
 - **Eight stackable upgrades:** stronger and faster bolts, extra pierce, more range, speed, health, a wider pulse, and orbiting embers.
 - **Two one-time evolutions:** build into Solar Lance or Cinder Crown by combining upgrade ranks.
 - **Four tide phases:** a readable opening, rising pressure, black-water surge, and the final boss stretch.
-- **A fairer boss fight:** The Drowned telegraphs aimed shots and alternating eight-way volleys before firing.
+- **A fairer boss fight with a finale:** The Drowned telegraphs aimed shots and alternating radial volleys before firing; below half health it enters a Tidebound rage with wider volleys and three-way aimed spreads.
 - **Distinct enemy roles:** Wisps swarm, Brutes telegraph a locked-in rush, Moths flank-swoop, and Bellcallers fire from range.
 - **Four shades and a boss:** Wisps, heavy Brutes, darting Moths, the ranged Bellcaller, and the tide-born Drowned.
 - **Original presentation:** every character, arena detail, effect, and icon is drawn in the project; no third-party art packs.
@@ -66,7 +66,7 @@ godot-headless --path . --script res://tests/smoke_test.gd
 godot-headless --path . --script res://tests/full_run_test.gd
 ```
 
-The smoke test exercises settings, movement, dash, pulse, orbiting embers, Brute/Moth/Bellcaller warnings, evolution requirements and effects, pause/resume, and victory. The deterministic full-run test drives a bot through every tide phase and checks all warned attacks. GitHub Actions runs both tests.
+The smoke test exercises settings, movement, dash, pulse, orbiting embers, Brute/Moth/Bellcaller warnings, evolution requirements and effects, boss enrage patterns, endless continuation, pause/resume, and victory. The deterministic full-run test drives a bot through every tide phase and checks all warned attacks. GitHub Actions runs both tests.
 
 ## Project layout
 

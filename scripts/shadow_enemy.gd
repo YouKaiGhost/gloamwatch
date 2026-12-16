@@ -14,6 +14,7 @@ var is_charging: bool = false
 var radial_attack: bool = false
 var charge_target: Vector2 = Vector2.ZERO
 var attacks_fired: int = 0
+var enraged: bool = false
 var is_brute_winding: bool = false
 var is_brute_charging: bool = false
 var brute_charge_direction: Vector2 = Vector2.ZERO
@@ -90,7 +91,7 @@ func tick_boss_attack(delta: float, target: Vector2) -> bool:
 		_charge_timer -= delta
 		if _charge_timer <= 0.0:
 			is_charging = false
-			attack_timer = 5.0
+			attack_timer = 4.7 if enraged else 5.0
 			attacks_fired += 1
 			queue_redraw()
 			return true
@@ -232,6 +233,8 @@ func take_damage(amount: int, from_direction: Vector2) -> bool:
 	if kind != "drowned":
 		_knockback += from_direction * 125.0
 	is_dead = hp <= 0
+	if kind == "drowned" and not is_dead and hp * 2 <= max_hp:
+		enraged = true
 	queue_redraw()
 	return is_dead
 
@@ -266,6 +269,8 @@ func interrupt_moth_swoop() -> void:
 func _draw() -> void:
 	var float_y := sin(_clock * 3.0 + _phase) * 2.0
 	var body := _body_color
+	if kind == "drowned" and enraged:
+		body = Color("#8c4f7a")
 	if _flash > 0.0:
 		body = Color("#fff1c5")
 	elif is_brute_winding:
@@ -279,9 +284,13 @@ func _draw() -> void:
 	elif is_bell_winding:
 		body = Color("#9be0d5")
 	var glow := body
-	glow.a = 0.11 if kind != "drowned" else 0.16
+	glow.a = 0.11 if kind != "drowned" else (0.22 if enraged else 0.16)
 
 	if kind == "drowned":
+		if enraged:
+			draw_arc(Vector2.ZERO, radius + 17.0 + sin(_clock * 6.0) * 3.0, 0.0, TAU, 72,
+					Color(1.0, 0.45, 0.6, 0.55), 2.4, true)
+			draw_circle(Vector2.ZERO, radius + 26.0, Color(1.0, 0.28, 0.4, 0.06))
 		if is_charging:
 			var charge_strength := 0.12 + 0.08 * absf(sin(_clock * 15.0))
 			draw_circle(Vector2.ZERO, radius + 24.0, Color(1.0, 0.25, 0.37, charge_strength))
