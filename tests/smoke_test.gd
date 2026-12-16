@@ -44,6 +44,23 @@ func _run() -> void:
 	game.world.apply_upgrade("orbit")
 	assert(game.world.player.orbit_damage == 2, "Further orbit upgrades should improve their damage.")
 
+	var brute = game.world.spawn_enemy("brute", 1.0)
+	brute.position = game.world.player.position + Vector2(220.0, 0.0)
+	brute.attack_timer = 0.0
+	brute.simulate(0.01, game.world.player.position)
+	assert(brute.is_brute_winding, "A Brute should telegraph before charging.")
+	var locked_charge_direction: Vector2 = brute.brute_charge_direction
+	brute.simulate(0.8, game.world.player.position + Vector2(0.0, 180.0))
+	assert(brute.is_brute_charging, "A Brute should charge after its warning.")
+	assert(brute.brute_charge_direction.distance_to(locked_charge_direction) < 0.001,
+			"The charge direction should stay locked during its wind-up.")
+	var before_charge: Vector2 = brute.position
+	brute.simulate(0.1, game.world.player.position)
+	assert(brute.position.distance_to(before_charge) > 20.0, "A charging Brute should move decisively.")
+	brute.is_dead = true
+	game.world.enemies.erase(brute)
+	brute.queue_free()
+
 	for i in range(75):
 		game.call("_process", 0.016)
 		await process_frame

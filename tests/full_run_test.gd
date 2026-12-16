@@ -70,6 +70,8 @@ func _run() -> void:
 		failure = "no warned aimed shot was fired"
 	elif game.world.boss_radial_attacks_fired < 1:
 		failure = "no warned radial volley was fired"
+	elif game.world.brute_charges_started < 1:
+		failure = "no Brute charge warning was triggered"
 
 	if not failure.is_empty():
 		push_error("FULL_RUN_TEST: FAIL — " + failure)
@@ -77,12 +79,13 @@ func _run() -> void:
 		return
 
 	print(
-		"FULL_RUN_TEST: PASS — time=%.1fs kills=%d level=%d orbits=%d boss_attacks=%d radial=%d"
+		"FULL_RUN_TEST: PASS — time=%.1fs kills=%d level=%d orbits=%d brute_charges=%d boss_attacks=%d radial=%d"
 		% [
 			game.run_time,
 			game.kills,
 			game.level,
 			game.world.player.orbit_count,
+			game.world.brute_charges_started,
 			game.world.boss_attacks_fired,
 			game.world.boss_radial_attacks_fired
 		]
@@ -125,7 +128,17 @@ func _bot_movement(game) -> Vector2:
 	if nearest != null:
 		var away: Vector2 = player.position - nearest.position
 		if away.length_squared() > 0.0:
-			if nearest.kind == "drowned" and nearest.is_charging:
+			if nearest.kind == "brute" and nearest.is_brute_winding:
+				var sidestep: Vector2 = nearest.brute_charge_direction.orthogonal()
+				if sidestep.dot(movement) < 0.0:
+					sidestep = -sidestep
+				movement = sidestep
+			elif nearest.kind == "brute" and nearest.is_brute_charging:
+				var sidestep: Vector2 = away.normalized().orthogonal()
+				if sidestep.dot(movement) < 0.0:
+					sidestep = -sidestep
+				movement = sidestep
+			elif nearest.kind == "drowned" and nearest.is_charging:
 				if nearest.radial_attack:
 					var tangent := away.normalized().orthogonal()
 					if tangent.dot(movement) < 0.0:

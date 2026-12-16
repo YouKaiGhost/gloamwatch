@@ -32,6 +32,7 @@ var _death_reported: bool = false
 var boss_attacks_fired: int = 0
 var boss_aimed_attacks_fired: int = 0
 var boss_radial_attacks_fired: int = 0
+var brute_charges_started: int = 0
 
 
 func _ready() -> void:
@@ -87,6 +88,7 @@ func start_run() -> void:
 	boss_attacks_fired = 0
 	boss_aimed_attacks_fired = 0
 	boss_radial_attacks_fired = 0
+	brute_charges_started = 0
 	_visual_time = 0.0
 	queue_redraw()
 
@@ -216,7 +218,12 @@ func _update_enemies(delta: float) -> void:
 	for enemy in enemies:
 		if enemy.is_dead:
 			continue
+		var previous_position: Vector2 = enemy.position
+		var was_brute_charging: bool = enemy.is_brute_charging
+		var was_brute_winding: bool = enemy.is_brute_winding
 		enemy.simulate(delta, player.position)
+		if enemy.kind == "brute" and not was_brute_winding and enemy.is_brute_winding:
+			brute_charges_started += 1
 		if enemy.kind == "drowned" and enemy.tick_boss_attack(delta, player.position):
 			boss_attacks_fired += 1
 			if enemy.radial_attack:
@@ -238,15 +245,34 @@ func _update_enemies(delta: float) -> void:
 					if not enemy.is_dead:
 						enemy.push(orbit_direction, 115.0)
 					break
-		if not enemy.is_dead and player.position.distance_to(enemy.position) <= player.collision_radius + enemy.radius - 1.0:
-			if player.take_hit():
+		var contact_distance: float = player.collision_radius + enemy.radius - 1.0
+		var regular_contact: bool = player.position.distance_to(enemy.position) <= contact_distance
+		var brute_charge_contact := false
+		if enemy.kind == "brute" and (was_brute_charging or enemy.is_brute_charging):
+			brute_charge_contact = _distance_to_segment(player.position, previous_position, enemy.position) <= contact_distance
+		if not enemy.is_dead and (regular_contact or brute_charge_contact):
+			var impact_direction: Vector2 = (player.position - enemy.position).normalized()
+			if impact_direction == Vector2.ZERO:
+				impact_direction = -enemy.brute_charge_direction if enemy.kind == "brute" else Vector2.RIGHT
+			var impact_force := 320.0 if brute_charge_contact else 82.0
+			if player.take_hit(impact_direction * impact_force):
 				player_hit.emit(player.health)
 				_burst(player.position, Color("#ff8c82"), 16, 115.0)
 				enemy.push((enemy.position - player.position).normalized(), 210.0)
+				if brute_charge_contact:
+					enemy.interrupt_brute_charge()
 				if player.health <= 0 and not _death_reported:
 					_death_reported = true
 					player_died.emit()
 	_cleanup_dead(enemies, "is_dead", true)
+
+
+func _distance_to_segment(point: Vector2, start: Vector2, end: Vector2) -> float:
+	var segment := end - start
+	if segment.length_squared() <= 0.0001:
+		return point.distance_to(start)
+	var progress := clampf((point - start).dot(segment) / segment.length_squared(), 0.0, 1.0)
+	return point.distance_to(start + segment * progress)
 
 
 func _update_bolts(delta: float) -> void:
@@ -273,7 +299,7 @@ func _update_dark_bolts(delta: float) -> void:
 		bolt.simulate(delta)
 		if bolt.position.distance_to(player.position) <= bolt.radius + player.collision_radius:
 			bolt.is_alive = false
-			if player.take_hit():
+			if player.take_hit(bolt.velocity.normalized() * 88.0):
 				player_hit.emit(player.health)
 				_burst(player.position, Color("#ef738e"), 14, 105.0)
 				if player.health <= 0 and not _death_reported:

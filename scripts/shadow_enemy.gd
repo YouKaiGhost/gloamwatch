@@ -14,6 +14,10 @@ var is_charging: bool = false
 var radial_attack: bool = false
 var charge_target: Vector2 = Vector2.ZERO
 var attacks_fired: int = 0
+var is_brute_winding: bool = false
+var is_brute_charging: bool = false
+var brute_charge_direction: Vector2 = Vector2.ZERO
+var brute_charge_target: Vector2 = Vector2.ZERO
 
 var _knockback: Vector2 = Vector2.ZERO
 var _flash: float = 0.0
@@ -21,6 +25,9 @@ var _clock: float = 0.0
 var _phase: float = 0.0
 var _charge_timer: float = 0.0
 var _attack_count: int = 0
+var _brute_windup_timer: float = 0.0
+var _brute_charge_timer: float = 0.0
+var _brute_recovery_timer: float = 0.0
 var _body_color: Color = Color("#786d9f")
 
 
@@ -34,6 +41,7 @@ func setup(enemy_kind: String, difficulty: float, rng: RandomNumberGenerator) ->
 			radius = 19.0
 			xp_value = 2
 			_body_color = Color("#586877")
+			attack_timer = 2.6
 		"moth":
 			max_hp = 2 + int(maxf(0.0, difficulty - 1.0) * 0.3)
 			speed = 93.0 + minf(difficulty * 2.0, 18.0)
@@ -85,6 +93,41 @@ func simulate(delta: float, target: Vector2) -> void:
 	_flash = maxf(0.0, _flash - delta)
 	orbit_hit_cooldown = maxf(0.0, orbit_hit_cooldown - delta)
 	var direction := global_position.direction_to(target)
+	if kind == "brute":
+		if is_brute_charging:
+			position += brute_charge_direction * 315.0 * delta + _knockback * delta
+			_brute_charge_timer -= delta
+			if _brute_charge_timer <= 0.0:
+				is_brute_charging = false
+				_brute_recovery_timer = 0.82
+				attack_timer = 3.6
+			_knockback = _knockback.move_toward(Vector2.ZERO, 460.0 * delta)
+			queue_redraw()
+			return
+		if _brute_recovery_timer > 0.0:
+			_brute_recovery_timer = maxf(0.0, _brute_recovery_timer - delta)
+			position += (direction * speed * 0.28 + _knockback) * delta
+			_knockback = _knockback.move_toward(Vector2.ZERO, 460.0 * delta)
+			queue_redraw()
+			return
+		if is_brute_winding:
+			_brute_windup_timer -= delta
+			if _brute_windup_timer <= 0.0:
+				is_brute_winding = false
+				is_brute_charging = true
+				_brute_charge_timer = 0.58
+			queue_redraw()
+			return
+		attack_timer -= delta
+		if attack_timer <= 0.0:
+			is_brute_winding = true
+			_brute_windup_timer = 0.72
+			brute_charge_target = target
+			brute_charge_direction = direction
+			_knockback = Vector2.ZERO
+			queue_redraw()
+			return
+
 	var drift := Vector2(cos(_clock * 2.2 + _phase), sin(_clock * 2.7 + _phase)) * 5.0
 	position += (direction * speed + drift + _knockback) * delta
 	_knockback = _knockback.move_toward(Vector2.ZERO, 460.0 * delta)
@@ -108,11 +151,26 @@ func push(direction: Vector2, force: float) -> void:
 		_knockback += direction * force
 
 
+func interrupt_brute_charge() -> void:
+	if not is_brute_charging:
+		return
+	is_brute_charging = false
+	_brute_charge_timer = 0.0
+	_brute_recovery_timer = 1.0
+	attack_timer = 3.6
+	_knockback = -brute_charge_direction * 130.0
+	queue_redraw()
+
+
 func _draw() -> void:
 	var float_y := sin(_clock * 3.0 + _phase) * 2.0
 	var body := _body_color
 	if _flash > 0.0:
 		body = Color("#fff1c5")
+	elif is_brute_winding:
+		body = Color("#e7aa70")
+	elif is_brute_charging:
+		body = Color("#ee8c69")
 	var glow := body
 	glow.a = 0.11 if kind != "drowned" else 0.16
 
@@ -159,6 +217,15 @@ func _draw() -> void:
 	draw_circle(Vector2.ZERO, radius + 7.0, glow)
 	match kind:
 		"brute":
+			if is_brute_winding:
+				var aim_local := brute_charge_target - global_position
+				draw_line(Vector2.ZERO, aim_local, Color(1.0, 0.48, 0.32, 0.48), 3.0, true)
+				draw_circle(aim_local, 22.0, Color(1.0, 0.38, 0.28, 0.1))
+				draw_arc(aim_local, 22.0 + absf(sin(_clock * 14.0)) * 3.0,
+						0.0, TAU, 40, Color("#f6af75"), 2.0, true)
+			elif is_brute_charging:
+				draw_line(-brute_charge_direction * 42.0, Vector2.ZERO,
+						Color(1.0, 0.52, 0.31, 0.56), 7.0, true)
 			draw_colored_polygon(PackedVector2Array([
 				Vector2(-radius * 0.82, float_y - 8),
 				Vector2(-radius * 0.65, float_y - radius * 0.72),

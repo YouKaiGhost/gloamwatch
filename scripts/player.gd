@@ -66,11 +66,12 @@ func simulate(delta: float, world, controls: Dictionary = {}) -> void:
 	queue_redraw()
 
 
-func take_hit() -> bool:
+func take_hit(knockback: Vector2 = Vector2.ZERO) -> bool:
 	if _invulnerability_timer > 0.0 or health <= 0:
 		return false
 	health = maxi(0, health - 1)
 	_invulnerability_timer = 0.95
+	_velocity += knockback
 	queue_redraw()
 	return true
 
