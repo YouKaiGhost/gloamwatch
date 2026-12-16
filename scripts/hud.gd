@@ -12,6 +12,8 @@ signal music_toggled
 signal settings_pressed
 signal settings_closed
 signal setting_changed(name: String, value: float)
+signal achievements_pressed
+signal achievements_closed
 
 const FONT = preload("res://assets/fonts/NotoSansSC-UI.ttf")
 
@@ -84,6 +86,10 @@ func _activate(button_id: String) -> void:
 			settings_pressed.emit()
 		"settings_back":
 			settings_closed.emit()
+		"achievements":
+			achievements_pressed.emit()
+		"achievements_back":
+			achievements_closed.emit()
 		"music_volume_down":
 			_change_volume("music_volume", -0.1)
 		"music_volume_up":
@@ -119,6 +125,8 @@ func _draw() -> void:
 			_draw_upgrade(size)
 		"settings":
 			_draw_settings(size)
+		"achievements":
+			_draw_achievements(size)
 		"paused":
 			_draw_game_hud(size)
 			_draw_pause(size)
@@ -156,6 +164,10 @@ func _draw_menu(size: Vector2) -> void:
 			"♫ " + _tr("开", "ON") if bool(data.get("music_enabled", true)) else "♫ " + _tr("关", "OFF"),
 			"music", false, 11)
 	_button(Rect2(center_x + 52, 122, 70, 32), _tr("设置", "SET"), "settings", false, 10)
+	_button(Rect2(center_x - 278, 122, 70, 32),
+			_tr("徽章 %d/%d" % [int(data.get("achievement_count", 0)), int(data.get("achievement_total", 0))],
+			"BADGES %d/%d" % [int(data.get("achievement_count", 0)), int(data.get("achievement_total", 0))]),
+			"achievements", false, 9)
 
 
 func _draw_game_hud(size: Vector2) -> void:
@@ -356,6 +368,57 @@ func _draw_settings(size: Vector2) -> void:
 			Vector2(center_x, panel.position.y + 382), 11, Color("#81958d"), true)
 	_button(Rect2(center_x - 132, panel.position.y + 414, 264, 42),
 			_tr("返回", "BACK"), "settings_back", true, 12)
+
+
+func _draw_achievements(size: Vector2) -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.006, 0.018, 0.028, 0.78), true)
+	var center_x := size.x * 0.5
+	var panel := Rect2(center_x - 320, 70, 640, 580)
+	_panel(panel, Color(0.027, 0.065, 0.082, 0.98), Color(0.72, 0.73, 0.61, 0.38))
+	_text(_tr("灯塔徽章", "LIGHTHOUSE BADGES"),
+			Vector2(center_x, panel.position.y + 42), 27, Color("#fff0bd"), true)
+	var entries: Array = data.get("achievements", [])
+	var unlocked_count := int(data.get("achievement_count", 0))
+	_text(
+		_tr("已点亮 %d / %d 枚徽章" % [unlocked_count, entries.size()],
+				"LIT %d OF %d BADGES" % [unlocked_count, entries.size()]),
+		Vector2(center_x, panel.position.y + 68), 12, Color("#9eafa5"), true
+	)
+	for i in range(mini(7, entries.size())):
+		var row := Rect2(center_x - 284, panel.position.y + 90 + float(i) * 56.0, 568, 48)
+		var unlocked := bool(entries[i].get("unlocked", false))
+		draw_rect(row, Color(0.06, 0.12, 0.14, 0.84) if unlocked else Color(0.035, 0.075, 0.09, 0.62), true)
+		draw_rect(row, Color(0.73, 0.66, 0.45, 0.44) if unlocked else Color(0.42, 0.5, 0.47, 0.22),
+				false, 1.0, true)
+		var icon_center := Vector2(row.position.x + 30, row.position.y + 24)
+		draw_circle(icon_center, 13,
+				Color(0.92, 0.7, 0.36, 0.22) if unlocked else Color(0.3, 0.38, 0.38, 0.35))
+		if unlocked:
+			draw_colored_polygon(PackedVector2Array([
+				icon_center + Vector2(0, -7),
+				icon_center + Vector2(6, 0),
+				icon_center + Vector2(0, 7),
+				icon_center + Vector2(-6, 0)
+			]), Color("#ffe4a3"))
+		else:
+			draw_arc(icon_center, 6.0, 0.0, TAU, 20, Color("#89a39c"), 1.4, true)
+		_text(
+			_tr(str(entries[i].get("name_zh", "")), str(entries[i].get("name_en", ""))),
+			Vector2(row.position.x + 56, row.position.y + 21), 14,
+			Color("#fff0c8") if unlocked else Color("#8da19b")
+		)
+		_text(
+			_tr(str(entries[i].get("desc_zh", "")), str(entries[i].get("desc_en", ""))),
+			Vector2(row.position.x + 56, row.position.y + 39), 10,
+			Color("#afbdb2") if unlocked else Color("#738781")
+		)
+		_text(
+			_tr("已点亮", "LIT") if unlocked else _tr("未点亮", "DARK"),
+			Vector2(row.position.x + 536, row.position.y + 28), 10,
+			Color("#e8c681") if unlocked else Color("#667c76"), true
+		)
+	_button(Rect2(center_x - 120, panel.position.y + 510, 240, 38),
+			_tr("返回", "BACK"), "achievements_back", true, 12)
 
 
 func _draw_volume_row(label: String, setting_name: String, value: float,

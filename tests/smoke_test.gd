@@ -15,7 +15,12 @@ func _run() -> void:
 	game.persist_records = false
 	game.persist_settings = false
 	game.audio.set_enabled(false)
+	game.achievements.clear()
 	assert(game.state == "menu", "Game should start at the title screen.")
+	game.call("_open_achievements")
+	assert(game.state == "achievements", "The title screen should open the badge collection.")
+	game.call("_close_achievements")
+	assert(game.state == "menu", "Closing badges should return to the title screen.")
 	game.call("_open_settings")
 	assert(game.state == "settings", "The title screen should open settings.")
 	game.call("_on_setting_changed", "music_volume", 0.4)
@@ -163,6 +168,7 @@ func _run() -> void:
 	assert(game.world.player.starfire, "Solar Lance should visually evolve the lantern bolts.")
 	assert(game.world.player.attack_damage == initial_damage + 2, "Solar Lance should add bolt damage.")
 	assert(game.chosen_evolutions.has("evo_starfire"), "Chosen evolutions should not be offered again.")
+	assert(bool(game.achievements.get("solar_lance", false)), "Solar Lance should unlock its badge.")
 	var remaining_evolutions: Array[Dictionary] = game.available_evolutions()
 	assert(remaining_evolutions.size() == 1, "The selected evolution should be removed from future drafts.")
 	game.upgrade_choices = [remaining_evolutions[0]]
@@ -171,6 +177,7 @@ func _run() -> void:
 	game.call("_choose_upgrade", 0)
 	assert(game.world.player.orbit_crown, "Cinder Crown should evolve the orbiting embers.")
 	assert(game.world.player.pulse_damage == 4, "Cinder Crown should empower the pulse.")
+	assert(bool(game.achievements.get("cinder_crown", false)), "Cinder Crown should unlock its badge.")
 
 	game.call("_start_run")
 	game.run_time = 300.0
@@ -178,9 +185,12 @@ func _run() -> void:
 	game.call("_finish_run", true)
 	assert(game.state == "victory", "A standard run should end in victory at dawn.")
 	assert(bool(game.hud.data.get("can_continue", false)), "Victory should offer Beyond Dawn.")
+	assert(bool(game.achievements.get("first_dawn", false)), "Victory should unlock First Dawn.")
+	assert(bool(game.achievements.get("untouched", false)), "A hit-free run should unlock Untouched.")
 	game.call("_continue_endless")
 	assert(game.state == "playing", "Victory should allow continuing into endless mode.")
 	assert(game.run_mode == "endless", "Continuing past dawn should switch to endless mode.")
+	assert(bool(game.achievements.get("beyond_dawn", false)), "Entering endless mode should unlock Nightfarer.")
 	game.simulate_step(0.5)
 	assert(game.state == "playing" and game.run_time > 300.4,
 			"Endless mode should keep counting past five minutes.")
@@ -189,10 +199,16 @@ func _run() -> void:
 	game.call("_update_spawning", 0.1)
 	assert(game.world.get_enemy_count_by_kind("drowned") >= 1,
 			"Endless mode should summon another Drowned boss.")
+	game.run_time = 419.9
+	game.simulate_step(0.2)
+	assert(bool(game.achievements.get("deep_watch", false)),
+			"Holding the endless watch past seven minutes should unlock its badge.")
 	game.call("_finish_run", false)
 	assert(game.state == "game_over", "An endless run should still finish when the keeper falls.")
 
 	game.call("_start_run")
+	game.call("_on_enemy_killed", Vector2.ZERO, "drowned")
+	assert(bool(game.achievements.get("boss_slayer", false)), "Felling a Drowned should unlock its badge.")
 	var enrage_boss = game.world.spawn_enemy("drowned", 1.0)
 	enrage_boss.position = game.world.player.position + Vector2(260.0, 0.0)
 	enrage_boss.attack_timer = 0.0

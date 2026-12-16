@@ -134,6 +134,58 @@ const UPGRADE_POOL := [
 		"icon": "✦"
 	}
 ]
+const ACHIEVEMENTS := [
+	{
+		"id": "first_dawn",
+		"name_zh": "初见黎明",
+		"name_en": "First Dawn",
+		"desc_zh": "在标准守夜中撑过五分钟。",
+		"desc_en": "Survive five minutes in a standard watch."
+	},
+	{
+		"id": "untouched",
+		"name_zh": "不染潮雾",
+		"name_en": "Untouched",
+		"desc_zh": "一次都不受伤地迎来黎明。",
+		"desc_en": "Reach dawn without taking a single hit."
+	},
+	{
+		"id": "boss_slayer",
+		"name_zh": "退潮者",
+		"name_en": "Tidebreaker",
+		"desc_zh": "驱散一只溺亡者。",
+		"desc_en": "Banish a Drowned."
+	},
+	{
+		"id": "solar_lance",
+		"name_zh": "日冕长枪",
+		"name_en": "Solar Lance",
+		"desc_zh": "完成日冕长枪进化。",
+		"desc_en": "Forge the Solar Lance evolution."
+	},
+	{
+		"id": "cinder_crown",
+		"name_zh": "余烬王冠",
+		"name_en": "Cinder Crown",
+		"desc_zh": "完成余烬王冠进化。",
+		"desc_en": "Forge the Cinder Crown evolution."
+	},
+	{
+		"id": "beyond_dawn",
+		"name_zh": "长夜行者",
+		"name_en": "Nightfarer",
+		"desc_zh": "进入无尽守夜模式。",
+		"desc_en": "Enter Beyond Dawn endless mode."
+	},
+	{
+		"id": "deep_watch",
+		"name_zh": "七分钟守夜",
+		"name_en": "Seven-Minute Watch",
+		"desc_zh": "在无尽守夜中坚持到 07:00。",
+		"desc_en": "Hold the endless watch past 07:00."
+	}
+]
+
 const EVOLUTION_POOL := [
 	{
 		"id": "evo_starfire",
@@ -173,6 +225,8 @@ var pending_upgrades: int = 0
 var upgrade_choices: Array = []
 var upgrade_ranks: Dictionary = {}
 var chosen_evolutions: Dictionary = {}
+var achievements: Dictionary = {}
+var hits_taken: int = 0
 var _boss_spawned: bool = false
 var _next_boss_time: float = 375.0
 var phase_index: int = -1
@@ -204,6 +258,8 @@ func _ready() -> void:
 	hud.settings_pressed.connect(_open_settings)
 	hud.settings_closed.connect(_close_settings)
 	hud.setting_changed.connect(_on_setting_changed)
+	hud.achievements_pressed.connect(_open_achievements)
+	hud.achievements_closed.connect(_close_achievements)
 
 	world.player_hit.connect(_on_player_hit)
 	world.player_died.connect(_on_player_died)
@@ -227,6 +283,8 @@ func simulate_step(delta: float, controls: Dictionary = {}, refresh_hud: bool = 
 	if state == "playing":
 		if run_mode == "endless":
 			run_time += delta
+			if run_time >= 420.0:
+				_unlock_achievement("deep_watch")
 		else:
 			run_time = minf(RUN_LENGTH, run_time + delta)
 		_update_spawning(delta)
@@ -249,6 +307,8 @@ func _input(event: InputEvent) -> void:
 			_resume_run()
 		elif state == "settings":
 			_close_settings()
+		elif state == "achievements":
+			_close_achievements()
 	elif event.keycode == KEY_ENTER or event.keycode == KEY_KP_ENTER:
 		if state == "menu":
 			_start_run()
@@ -287,6 +347,7 @@ func _start_run() -> void:
 	xp_goal = 5
 	kills = 0
 	score = 0
+	hits_taken = 0
 	pending_upgrades = 0
 	upgrade_choices.clear()
 	upgrade_ranks.clear()
@@ -318,6 +379,7 @@ func _continue_endless() -> void:
 	run_mode = "endless"
 	_next_boss_time = run_time + 75.0
 	phase_banner_timer = 4.0
+	_unlock_achievement("beyond_dawn")
 	_set_state("playing")
 	audio.start_music()
 
@@ -400,6 +462,7 @@ func _pick_enemy_kind() -> String:
 
 
 func _on_player_hit(_health: int) -> void:
+	hits_taken += 1
 	audio.play_effect("hurt")
 
 
@@ -411,6 +474,7 @@ func _on_enemy_killed(_position: Vector2, kind: String) -> void:
 	kills += 1
 	if kind == "drowned":
 		audio.play_effect("boss")
+		_unlock_achievement("boss_slayer")
 
 
 func _on_xp_collected(amount: int) -> void:
@@ -464,6 +528,24 @@ func _close_settings() -> void:
 		_set_state(_settings_return_state)
 
 
+func _open_achievements() -> void:
+	if state == "menu":
+		_set_state("achievements")
+
+
+func _close_achievements() -> void:
+	if state == "achievements":
+		_set_state("menu")
+
+
+func _unlock_achievement(achievement_id: String) -> void:
+	if bool(achievements.get(achievement_id, false)):
+		return
+	achievements[achievement_id] = true
+	if persist_records:
+		_save_achievements()
+
+
 func _on_setting_changed(setting_name: String, value: float) -> void:
 	match setting_name:
 		"music_volume":
@@ -503,6 +585,10 @@ func _choose_upgrade(index: int) -> void:
 	world.apply_upgrade(upgrade_id)
 	if upgrade_id.begins_with("evo_"):
 		chosen_evolutions[upgrade_id] = true
+		if upgrade_id == "evo_starfire":
+			_unlock_achievement("solar_lance")
+		elif upgrade_id == "evo_crown":
+			_unlock_achievement("cinder_crown")
 	else:
 		upgrade_ranks[upgrade_id] = int(upgrade_ranks.get(upgrade_id, 0)) + 1
 	pending_upgrades = maxi(0, pending_upgrades - 1)
@@ -540,6 +626,10 @@ func _finish_run(won: bool) -> void:
 		best_time = run_time
 	if score > best_score:
 		best_score = score
+	if won:
+		_unlock_achievement("first_dawn")
+		if hits_taken == 0:
+			_unlock_achievement("untouched")
 	if persist_records:
 		_save_record()
 	_set_state("victory" if won else "game_over")
@@ -571,6 +661,15 @@ func _update_hud() -> void:
 	var current_phase: Dictionary = RUN_PHASES[clampi(phase_index, 0, RUN_PHASES.size() - 1)]
 	if run_mode == "endless":
 		current_phase = ENDLESS_PHASE
+	var achievement_list: Array[Dictionary] = []
+	var achievement_count := 0
+	for achievement in ACHIEVEMENTS:
+		var entry: Dictionary = achievement.duplicate(true)
+		var unlocked := bool(achievements.get(achievement["id"], false))
+		entry["unlocked"] = unlocked
+		if unlocked:
+			achievement_count += 1
+		achievement_list.append(entry)
 	var data := {
 		"elapsed": run_time,
 		"duration": RUN_LENGTH,
@@ -601,6 +700,9 @@ func _update_hud() -> void:
 		"music_enabled": audio._music_enabled if audio != null else true,
 		"music_volume": audio.music_volume if audio != null else 1.0,
 		"effects_volume": audio.effects_volume if audio != null else 1.0,
+		"achievements": achievement_list,
+		"achievement_count": achievement_count,
+		"achievement_total": achievement_list.size(),
 		"upgrades": upgrade_choices
 	}
 	hud.update_data(data)
@@ -614,6 +716,10 @@ func _load_record() -> void:
 		if audio != null:
 			audio.set_music_volume(float(config.get_value("settings", "music_volume", 1.0)))
 			audio.set_effects_volume(float(config.get_value("settings", "effects_volume", 1.0)))
+		for achievement in ACHIEVEMENTS:
+			achievements[achievement["id"]] = bool(config.get_value(
+				"achievements", achievement["id"], false
+			))
 
 
 func _save_settings() -> void:
@@ -621,6 +727,15 @@ func _save_settings() -> void:
 	config.load("user://gloamwatch.cfg")
 	config.set_value("settings", "music_volume", audio.music_volume)
 	config.set_value("settings", "effects_volume", audio.effects_volume)
+	config.save("user://gloamwatch.cfg")
+
+
+func _save_achievements() -> void:
+	var config := ConfigFile.new()
+	config.load("user://gloamwatch.cfg")
+	for achievement in ACHIEVEMENTS:
+		config.set_value("achievements", achievement["id"],
+				bool(achievements.get(achievement["id"], false)))
 	config.save("user://gloamwatch.cfg")
 
 
