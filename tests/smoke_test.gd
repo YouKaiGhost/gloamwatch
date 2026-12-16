@@ -31,6 +31,19 @@ func _run() -> void:
 	game.world.trigger_pulse(game.world.player)
 	assert(pulse_target.is_dead, "A lantern pulse should banish a nearby wisp.")
 	assert(game.kills == 1, "Banishes should count toward the run score.")
+
+	game.world.apply_upgrade("orbit")
+	assert(game.world.player.orbit_count == 1, "Orbiting Ember should add one satellite.")
+	var orbit_target = game.world.spawn_enemy("wisp", 1.0)
+	orbit_target.position = game.world.player.orbit_world_positions()[0]
+	game.world._update_enemies(0.01)
+	assert(orbit_target.is_dead, "An orbiting ember should banish a shade it touches.")
+	game.world.apply_upgrade("orbit")
+	game.world.apply_upgrade("orbit")
+	assert(game.world.player.orbit_count == 3, "Orbiting embers should cap at three satellites.")
+	game.world.apply_upgrade("orbit")
+	assert(game.world.player.orbit_damage == 2, "Further orbit upgrades should improve their damage.")
+
 	for i in range(75):
 		game.call("_process", 0.016)
 		await process_frame

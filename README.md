@@ -31,7 +31,7 @@ Lantern bolts automatically seek the nearest shadow. Gather the amber embers the
 ## What’s inside
 
 - **A complete run loop:** title screen, five-minute survival run, level-up drafts, pause, defeat and dawn screens.
-- **Seven stackable upgrades:** stronger and faster bolts, extra pierce, more range, speed, health, and a wider pulse.
+- **Eight stackable upgrades:** stronger and faster bolts, extra pierce, more range, speed, health, a wider pulse, and orbiting embers.
 - **Four tide phases:** a readable opening, rising pressure, black-water surge, and the final boss stretch.
 - **A fairer boss fight:** The Drowned telegraphs aimed shots and alternating eight-way volleys before firing.
 - **Three shades and a boss:** Wisps, heavy Brutes, darting Moths, and the tide-born Drowned.
@@ -64,7 +64,7 @@ The smoke test exercises movement, pulse, upgrades, pause/resume, and victory. T
 scenes/main.tscn          Main scene
 scripts/main.gd           Run state, spawns, scoring, upgrades, records
 scripts/game_world.gd     Arena, enemy/pickup/projectile simulation and effects
-scripts/player.gd         Keeper movement, auto-aim and lantern pulse
+scripts/player.gd         Keeper movement, auto-aim, pulse and orbiting embers
 scripts/shadow_enemy.gd   Wisp, Brute, Moth and Drowned
 scripts/hud.gd            Drawn bilingual UI
 assets/audio/             Generated music and sound effects

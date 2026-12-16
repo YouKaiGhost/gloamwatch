@@ -77,11 +77,12 @@ func _run() -> void:
 		return
 
 	print(
-		"FULL_RUN_TEST: PASS — time=%.1fs kills=%d level=%d boss_attacks=%d radial=%d"
+		"FULL_RUN_TEST: PASS — time=%.1fs kills=%d level=%d orbits=%d boss_attacks=%d radial=%d"
 		% [
 			game.run_time,
 			game.kills,
 			game.level,
+			game.world.player.orbit_count,
 			game.world.boss_attacks_fired,
 			game.world.boss_radial_attacks_fired
 		]
@@ -181,6 +182,8 @@ func _best_upgrade_index(game) -> int:
 				choice_score = 76.0
 			"pierce":
 				choice_score = 70.0
+			"orbit":
+				choice_score = 74.0
 			"pulse":
 				choice_score = 66.0
 			"swift":

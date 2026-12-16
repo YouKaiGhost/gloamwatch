@@ -191,6 +191,11 @@ func apply_upgrade(upgrade_id: String) -> void:
 		"pulse":
 			player.pulse_radius += 34.0
 			player.pulse_cooldown_max = maxf(4.0, player.pulse_cooldown_max - 1.0)
+		"orbit":
+			if player.orbit_count < 3:
+				player.orbit_count += 1
+			else:
+				player.orbit_damage += 1
 
 
 func boss_health_ratio() -> float:
@@ -205,6 +210,9 @@ func get_enemy_count() -> int:
 
 
 func _update_enemies(delta: float) -> void:
+	var orbit_positions: Array[Vector2] = []
+	if player.orbit_count > 0:
+		orbit_positions = player.orbit_world_positions()
 	for enemy in enemies:
 		if enemy.is_dead:
 			continue
@@ -219,7 +227,18 @@ func _update_enemies(delta: float) -> void:
 			else:
 				boss_aimed_attacks_fired += 1
 				_spawn_dark_bolt(enemy.position, enemy.charge_target)
-		if player.position.distance_to(enemy.position) <= player.collision_radius + enemy.radius - 1.0:
+		if not orbit_positions.is_empty() and enemy.orbit_hit_cooldown <= 0.0:
+			for orbit_position in orbit_positions:
+				if orbit_position.distance_to(enemy.position) <= enemy.radius + 9.0:
+					enemy.orbit_hit_cooldown = 0.38
+					var orbit_direction: Vector2 = (enemy.position - orbit_position).normalized()
+					if orbit_direction == Vector2.ZERO:
+						orbit_direction = Vector2.RIGHT
+					_damage_enemy(enemy, player.orbit_damage, orbit_direction)
+					if not enemy.is_dead:
+						enemy.push(orbit_direction, 115.0)
+					break
+		if not enemy.is_dead and player.position.distance_to(enemy.position) <= player.collision_radius + enemy.radius - 1.0:
 			if player.take_hit():
 				player_hit.emit(player.health)
 				_burst(player.position, Color("#ff8c82"), 16, 115.0)

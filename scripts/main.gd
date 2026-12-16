@@ -112,6 +112,14 @@ const UPGRADE_POOL := [
 		"desc_zh": "脉冲范围 +34，冷却 -1 秒",
 		"desc_en": "Pulse farther and recharge 1 second sooner.",
 		"icon": "◉"
+	},
+	{
+		"id": "orbit",
+		"name_zh": "余烬伴星",
+		"name_en": "Orbiting Ember",
+		"desc_zh": "获得环绕余烬，触碰潮影造成伤害",
+		"desc_en": "Gain a circling ember that burns nearby shades.",
+		"icon": "✦"
 	}
 ]
 
@@ -366,7 +374,13 @@ func _show_upgrade() -> void:
 	upgrade_choices.clear()
 	for i in range(3):
 		var index := _rng.randi_range(0, pool.size() - 1)
-		upgrade_choices.append(pool.pop_at(index))
+		var choice: Dictionary = pool.pop_at(index)
+		if choice["id"] == "orbit" and world.player.orbit_count >= 3:
+			choice["name_zh"] = "余烬共鸣"
+			choice["name_en"] = "Ember Resonance"
+			choice["desc_zh"] = "环绕余烬伤害 +1"
+			choice["desc_en"] = "Orbiting embers deal +1 damage."
+		upgrade_choices.append(choice)
 	audio.play_effect("level")
 	_set_state("upgrade")
 
@@ -430,6 +444,8 @@ func _update_hud() -> void:
 		"best_score": best_score,
 		"pulse_cooldown": pulse_cooldown,
 		"pulse_cooldown_max": pulse_cooldown_max,
+		"orbit_count": world.player.orbit_count if world != null and world.player != null else 0,
+		"orbit_damage": world.player.orbit_damage if world != null and world.player != null else 0,
 		"boss_ratio": world.boss_health_ratio() if world != null else -1.0,
 		"phase_banner": phase_banner_timer,
 		"phase_title_zh": current_phase["title_zh"],

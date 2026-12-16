@@ -31,7 +31,7 @@
 ## 游戏特色
 
 - **完整游戏流程：** 标题画面、五分钟生存、升级三选一、暂停、失败和黎明结算。
-- **七种可叠加升级：** 强化灵焰、提升攻速、穿透、射程、移动速度、生命值和脉冲范围。
+- **八种可叠加升级：** 强化灵焰、攻速、穿透、射程、移动速度、生命值、脉冲范围和环绕余烬。
 - **四段潮汐节奏：** 开局适应、压力上升、黑水涌来，最后进入 Boss 战。
 - **可读的 Boss 攻击：** 「溺亡者」会先预警瞄准射击，并交替释放八向弹幕。
 - **三种潮影与 Boss：** 游荡的幽灵、重型巨影、迅捷飞蛾，以及潮渊巨兽「溺亡者」。
@@ -64,7 +64,7 @@ godot-headless --path . --script res://tests/full_run_test.gd
 scenes/main.tscn          主场景
 scripts/main.gd           游戏状态、刷怪、计分、升级和纪录
 scripts/game_world.gd     竞技场、敌人/拾取物/弹体模拟和特效
-scripts/player.gd         守夜人移动、自动索敌和灯火脉冲
+scripts/player.gd         守夜人移动、自动索敌、脉冲和环绕余烬
 scripts/shadow_enemy.gd   幽灵、巨影、飞蛾和溺亡者
 scripts/hud.gd            手绘式中英双语界面
 assets/audio/             合成音乐和音效

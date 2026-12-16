@@ -9,6 +9,7 @@ var radius: float = 12.0
 var xp_value: int = 1
 var is_dead: bool = false
 var attack_timer: float = 2.4
+var orbit_hit_cooldown: float = 0.0
 var is_charging: bool = false
 var radial_attack: bool = false
 var charge_target: Vector2 = Vector2.ZERO
@@ -82,6 +83,7 @@ func tick_boss_attack(delta: float, target: Vector2) -> bool:
 func simulate(delta: float, target: Vector2) -> void:
 	_clock += delta
 	_flash = maxf(0.0, _flash - delta)
+	orbit_hit_cooldown = maxf(0.0, orbit_hit_cooldown - delta)
 	var direction := global_position.direction_to(target)
 	var drift := Vector2(cos(_clock * 2.2 + _phase), sin(_clock * 2.7 + _phase)) * 5.0
 	position += (direction * speed + drift + _knockback) * delta

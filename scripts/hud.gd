@@ -188,6 +188,10 @@ func _draw_game_hud(size: Vector2) -> void:
 	_text(_tr("余烬", "EMBER"), Vector2(34, size.y - 38), 10, Color("#9eafa3"))
 	_text(" %d / %d" % [int(data.get("xp", 0)), int(data.get("xp_goal", 5))],
 			Vector2(76, size.y - 38), 10, Color("#d9c89d"))
+	var orbit_count := int(data.get("orbit_count", 0))
+	if orbit_count > 0:
+		_text(_tr("环绕余烬 ×%d" % orbit_count, "EMBER ORBITS ×%d" % orbit_count),
+				Vector2(size.x - 81, size.y - 145), 10, Color("#f0ce84"), true)
 
 	var pulse_center := Vector2(size.x - 81, size.y - 94)
 	draw_circle(pulse_center, 37, Color(0.025, 0.056, 0.065, 0.83))

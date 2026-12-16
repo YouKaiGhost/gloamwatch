@@ -10,6 +10,10 @@ var pierce: int = 0
 var pulse_radius: float = 158.0
 var pulse_cooldown_max: float = 7.5
 var pulse_cooldown: float = 0.0
+var orbit_count: int = 0
+var orbit_damage: int = 1
+var orbit_radius: float = 49.0
+var orbit_speed: float = 2.25
 var health: int = 5
 var max_health: int = 5
 var collision_radius: float = 13.0
@@ -20,6 +24,7 @@ var _pulse_flash: float = 0.0
 var _walk_clock: float = 0.0
 var _look_direction: Vector2 = Vector2.RIGHT
 var _velocity: Vector2 = Vector2.ZERO
+var _orbit_clock: float = 0.0
 
 
 func simulate(delta: float, world, controls: Dictionary = {}) -> void:
@@ -27,6 +32,7 @@ func simulate(delta: float, world, controls: Dictionary = {}) -> void:
 	_invulnerability_timer = maxf(0.0, _invulnerability_timer - delta)
 	_pulse_flash = maxf(0.0, _pulse_flash - delta)
 	pulse_cooldown = maxf(0.0, pulse_cooldown - delta)
+	_orbit_clock = fposmod(_orbit_clock + delta * orbit_speed, TAU)
 
 	var movement: Vector2
 	if controls.has("movement"):
@@ -73,6 +79,14 @@ func heal(amount: int) -> void:
 	health = mini(max_health, health + amount)
 
 
+func orbit_world_positions() -> Array[Vector2]:
+	var positions: Array[Vector2] = []
+	for i in range(orbit_count):
+		var angle := _orbit_clock + TAU * float(i) / float(maxi(1, orbit_count))
+		positions.append(position + Vector2.RIGHT.rotated(angle) * orbit_radius)
+	return positions
+
+
 func _draw() -> void:
 	var bob := sin(_walk_clock) * 1.4
 	var shadow_color := Color(0.015, 0.026, 0.034, 0.45)
@@ -86,6 +100,18 @@ func _draw() -> void:
 
 	draw_circle(Vector2(0, 1), 23.0, Color(0.97, 0.66, 0.28, 0.055))
 	draw_circle(Vector2(0, 1), 16.0, Color(0.97, 0.66, 0.28, 0.075))
+	for i in range(orbit_count):
+		var angle := _orbit_clock + TAU * float(i) / float(maxi(1, orbit_count))
+		var ember := Vector2.RIGHT.rotated(angle) * orbit_radius
+		draw_line(Vector2.ZERO, ember, Color(1.0, 0.74, 0.35, 0.16), 1.0, true)
+		draw_circle(ember, 10.0, Color(1.0, 0.71, 0.31, 0.14))
+		draw_colored_polygon(PackedVector2Array([
+			ember + Vector2(0, -6),
+			ember + Vector2(4, 0),
+			ember + Vector2(0, 6),
+			ember + Vector2(-4, 0)
+		]), Color("#f6cb78"))
+		draw_circle(ember, 1.7, Color("#fff9d8"))
 
 	var body_color := Color("#40535a")
 	var cloak_color := Color("#253a43")
