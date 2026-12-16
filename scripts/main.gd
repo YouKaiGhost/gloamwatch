@@ -225,6 +225,7 @@ var pending_upgrades: int = 0
 var upgrade_choices: Array = []
 var upgrade_ranks: Dictionary = {}
 var chosen_evolutions: Dictionary = {}
+var rerolls_left: int = 1
 var achievements: Dictionary = {}
 var hits_taken: int = 0
 var _boss_spawned: bool = false
@@ -255,6 +256,7 @@ func _ready() -> void:
 	hud.restart_pressed.connect(_start_run)
 	hud.menu_pressed.connect(_return_to_menu)
 	hud.upgrade_chosen.connect(_choose_upgrade)
+	hud.reroll_pressed.connect(_reroll_upgrades)
 	hud.music_toggled.connect(_toggle_music)
 	hud.continue_pressed.connect(_continue_endless)
 	hud.settings_pressed.connect(_open_settings)
@@ -324,6 +326,8 @@ func _input(event: InputEvent) -> void:
 		_continue_endless()
 	elif state == "upgrade" and event.keycode >= KEY_1 and event.keycode <= KEY_3:
 		_choose_upgrade(event.keycode - KEY_1)
+	elif state == "upgrade" and event.keycode == KEY_R:
+		_reroll_upgrades()
 	elif event.keycode == KEY_P:
 		if state == "playing":
 			_set_state("paused")
@@ -356,6 +360,7 @@ func _start_run() -> void:
 	upgrade_choices.clear()
 	upgrade_ranks.clear()
 	chosen_evolutions.clear()
+	rerolls_left = 1
 	_boss_spawned = false
 	_next_boss_time = 375.0
 	phase_index = -1
@@ -591,6 +596,13 @@ func _show_upgrade() -> void:
 	_set_state("upgrade")
 
 
+func _reroll_upgrades() -> void:
+	if state != "upgrade" or rerolls_left <= 0:
+		return
+	rerolls_left -= 1
+	_show_upgrade()
+
+
 func _choose_upgrade(index: int) -> void:
 	if state != "upgrade" or index < 0 or index >= upgrade_choices.size():
 		return
@@ -719,6 +731,7 @@ func _update_hud() -> void:
 		"badge_toast": _badge_toast_timer,
 		"badge_toast_name_zh": str(_badge_toast_entry.get("name_zh", "")),
 		"badge_toast_name_en": str(_badge_toast_entry.get("name_en", "")),
+		"rerolls_left": rerolls_left,
 		"upgrades": upgrade_choices
 	}
 	hud.update_data(data)

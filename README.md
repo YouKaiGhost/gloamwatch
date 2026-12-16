@@ -26,6 +26,7 @@ Open `project.godot` in **Godot 4.8** and press **F6** (or F5 to run the project
 | `Shift` + mouse | Prioritize a shade under the cursor |
 | `Esc` / `P` | Pause / resume |
 | `1` / `2` / `3` | Choose an upgrade |
+| `R` | Reroll the current upgrade draft (once per run) |
 | `L` | Toggle Chinese / English |
 | `M` | Toggle music |
 | `C` | Continue into Beyond Dawn endless mode after victory |
@@ -40,6 +41,7 @@ Lantern bolts automatically seek the nearest shadow; hold **Shift** and point at
 - **Beyond Dawn endless mode:** after earning victory, keep going past minute five for a rising tide, more bosses, and an extended best score.
 - **Eight stackable upgrades:** stronger and faster bolts, extra pierce, more range, speed, health, a wider pulse, and orbiting embers.
 - **Two one-time evolutions:** build into Solar Lance or Cinder Crown by combining upgrade ranks.
+- **One draft reroll per run:** press `R` or click Reroll in the level-up draft to redraw all three choices.
 - **Four tide phases:** a readable opening, rising pressure, black-water surge, and the final boss stretch.
 - **A fairer boss fight with a finale:** The Drowned telegraphs aimed shots and alternating radial volleys before firing; below half health it enters a Tidebound rage with wider volleys and three-way aimed spreads.
 - **Distinct enemy roles:** Wisps swarm, Brutes telegraph a locked-in rush, Moths flank-swoop, and Bellcallers fire from range.

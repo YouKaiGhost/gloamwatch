@@ -14,6 +14,7 @@ signal settings_closed
 signal setting_changed(name: String, value: float)
 signal achievements_pressed
 signal achievements_closed
+signal reroll_pressed
 
 const FONT = preload("res://assets/fonts/NotoSansSC-UI.ttf")
 
@@ -90,6 +91,8 @@ func _activate(button_id: String) -> void:
 			achievements_pressed.emit()
 		"achievements_back":
 			achievements_closed.emit()
+		"reroll":
+			reroll_pressed.emit()
 		"music_volume_down":
 			_change_volume("music_volume", -0.1)
 		"music_volume_up":
@@ -327,7 +330,15 @@ func _draw_upgrade(size: Vector2) -> void:
 				Color("#aebdb3"), true)
 		_button(Rect2(rect.position.x + 22, rect.position.y + 236, card_width - 44, 42),
 				"%s   %d" % [_tr("选择", "SELECT"), i + 1], "upgrade_%d" % i, false, 12)
-	_text(_tr("按 1、2、3 选择", "PRESS 1, 2 OR 3"), Vector2(center_x, 570), 11, Color("#748c83"), true)
+	var rerolls_left := int(data.get("rerolls_left", 0))
+	if rerolls_left > 0:
+		_button(Rect2(center_x - 102, 547, 204, 32),
+				_tr("重抽 · 剩余 %d 次 (R)" % rerolls_left, "REROLL · %d LEFT (R)" % rerolls_left),
+				"reroll", false, 11)
+	else:
+		_text(_tr("本局重抽已用尽", "NO REROLLS LEFT THIS RUN"),
+				Vector2(center_x, 568), 11, Color("#748c83"), true)
+	_text(_tr("按 1、2、3 选择", "PRESS 1, 2 OR 3"), Vector2(center_x, 599), 11, Color("#748c83"), true)
 
 
 func _draw_pause(size: Vector2) -> void:

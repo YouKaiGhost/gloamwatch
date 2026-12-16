@@ -106,6 +106,13 @@ func _run() -> void:
 	game.call("_on_xp_collected", 5)
 	assert(game.state == "upgrade", "Reaching the first threshold should open the upgrade draft.")
 	assert(game.level >= 2, "Reaching the first threshold should increase the level.")
+	assert(game.rerolls_left == 1, "A fresh run should start with one upgrade reroll.")
+	game.call("_reroll_upgrades")
+	assert(game.state == "upgrade" and game.upgrade_choices.size() == 3,
+			"Rerolling should replace the draft with three fresh choices.")
+	assert(game.rerolls_left == 0, "Rerolling should consume the run's reroll.")
+	game.call("_reroll_upgrades")
+	assert(game.state == "upgrade", "Rerolling without charges should keep the current choices.")
 	game.call("_choose_upgrade", 0)
 	while game.state == "upgrade":
 		game.call("_choose_upgrade", 0)
