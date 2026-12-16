@@ -56,6 +56,18 @@ const RUN_PHASES := [
 	}
 ]
 
+const ENDLESS_PHASE := {
+	"title_zh": "无尽守夜 · 长夜未央",
+	"title_en": "BEYOND DAWN · THE LONG NIGHT",
+	"subtitle_zh": "黎明之后，潮影不息。",
+	"subtitle_en": "Past dawn, the tide does not sleep.",
+	"interval": 1.45,
+	"floor": 1.05,
+	"cap": 36,
+	"pack": 0.34,
+	"triple": 0.07
+}
+
 const UPGRADE_POOL := [
 	{
 		"id": "power",
@@ -145,6 +157,7 @@ var world
 var hud
 var audio
 var state: String = "menu"
+var run_mode: String = "standard"
 var run_time: float = 0.0
 var spawn_timer: float = 1.0
 var level: int = 1
@@ -161,6 +174,7 @@ var upgrade_choices: Array = []
 var upgrade_ranks: Dictionary = {}
 var chosen_evolutions: Dictionary = {}
 var _boss_spawned: bool = false
+var _next_boss_time: float = 375.0
 var phase_index: int = -1
 var phase_banner_timer: float = 0.0
 var _settings_return_state: String = "menu"
@@ -186,6 +200,7 @@ func _ready() -> void:
 	hud.menu_pressed.connect(_return_to_menu)
 	hud.upgrade_chosen.connect(_choose_upgrade)
 	hud.music_toggled.connect(_toggle_music)
+	hud.continue_pressed.connect(_continue_endless)
 	hud.settings_pressed.connect(_open_settings)
 	hud.settings_closed.connect(_close_settings)
 	hud.setting_changed.connect(_on_setting_changed)
@@ -210,10 +225,13 @@ func _process(delta: float) -> void:
 
 func simulate_step(delta: float, controls: Dictionary = {}, refresh_hud: bool = true) -> void:
 	if state == "playing":
-		run_time = minf(RUN_LENGTH, run_time + delta)
+		if run_mode == "endless":
+			run_time += delta
+		else:
+			run_time = minf(RUN_LENGTH, run_time + delta)
 		_update_spawning(delta)
 		world.simulate(delta, controls)
-		if state == "playing" and run_time >= RUN_LENGTH:
+		if state == "playing" and run_mode != "endless" and run_time >= RUN_LENGTH:
 			_finish_run(true)
 	else:
 		world.animate(delta)
@@ -238,6 +256,8 @@ func _input(event: InputEvent) -> void:
 			_resume_run()
 		elif state == "game_over" or state == "victory":
 			_start_run()
+	elif event.keycode == KEY_C and state == "victory":
+		_continue_endless()
 	elif state == "upgrade" and event.keycode >= KEY_1 and event.keycode <= KEY_3:
 		_choose_upgrade(event.keycode - KEY_1)
 	elif event.keycode == KEY_P:
@@ -259,6 +279,7 @@ func _input(event: InputEvent) -> void:
 
 func _start_run() -> void:
 	world.start_run()
+	run_mode = "standard"
 	run_time = 0.0
 	spawn_timer = 1.2
 	level = 1
@@ -271,6 +292,7 @@ func _start_run() -> void:
 	upgrade_ranks.clear()
 	chosen_evolutions.clear()
 	_boss_spawned = false
+	_next_boss_time = 375.0
 	phase_index = -1
 	phase_banner_timer = 0.0
 	_set_state("playing")
@@ -283,15 +305,28 @@ func _resume_run() -> void:
 
 
 func _return_to_menu() -> void:
+	run_mode = "standard"
 	if world != null:
 		world.start_run()
 		world.player = null
 	_set_state("menu")
 
 
+func _continue_endless() -> void:
+	if state != "victory" or run_mode != "standard":
+		return
+	run_mode = "endless"
+	_next_boss_time = run_time + 75.0
+	phase_banner_timer = 4.0
+	_set_state("playing")
+	audio.start_music()
+
+
 func _update_spawning(delta: float) -> void:
 	phase_banner_timer = maxf(0.0, phase_banner_timer - delta)
 	var next_phase := _phase_for_time(run_time)
+	if run_mode == "endless":
+		next_phase = RUN_PHASES.size() - 1
 	if next_phase != phase_index:
 		phase_index = next_phase
 		phase_banner_timer = 3.8
@@ -299,13 +334,19 @@ func _update_spawning(delta: float) -> void:
 	if not _boss_spawned and run_time >= 205.0:
 		_boss_spawned = true
 		world.spawn_enemy("drowned", 1.0 + run_time / 52.0)
+	if run_mode == "endless" and run_time >= _next_boss_time:
+		_next_boss_time += 75.0
+		world.spawn_enemy("drowned", 1.0 + run_time / 52.0)
 
 	spawn_timer -= delta
 	if spawn_timer > 0.0:
 		return
 
-	var phase: Dictionary = RUN_PHASES[phase_index]
-	if world.get_enemy_count() < int(phase["cap"]):
+	var phase: Dictionary = ENDLESS_PHASE if run_mode == "endless" else RUN_PHASES[phase_index]
+	var living_cap := int(phase["cap"])
+	if run_mode == "endless":
+		living_cap += mini(24, int((run_time - RUN_LENGTH) / 60.0) * 4)
+	if world.get_enemy_count() < living_cap:
 		var difficulty := 1.0 + run_time / 48.0
 		var count := 1
 		if _rng.randf() < float(phase["pack"]):
@@ -314,7 +355,11 @@ func _update_spawning(delta: float) -> void:
 			count = 3
 		for i in range(count):
 			world.spawn_enemy(_pick_enemy_kind(), difficulty)
-	var phase_start: float = 0.0 if phase_index == 0 else float(RUN_PHASES[phase_index - 1]["end"])
+	var phase_start: float = 0.0
+	if run_mode == "endless":
+		phase_start = RUN_LENGTH
+	elif phase_index > 0:
+		phase_start = float(RUN_PHASES[phase_index - 1]["end"])
 	var phase_age := run_time - phase_start
 	var interval := maxf(float(phase["floor"]), float(phase["interval"]) - phase_age * 0.0035)
 	spawn_timer = interval * _rng.randf_range(0.78, 1.2)
@@ -524,9 +569,13 @@ func _update_hud() -> void:
 		dash_cooldown = world.player.dash_cooldown
 		dash_cooldown_max = world.player.dash_cooldown_max
 	var current_phase: Dictionary = RUN_PHASES[clampi(phase_index, 0, RUN_PHASES.size() - 1)]
+	if run_mode == "endless":
+		current_phase = ENDLESS_PHASE
 	var data := {
 		"elapsed": run_time,
 		"duration": RUN_LENGTH,
+		"endless": run_mode == "endless",
+		"can_continue": state == "victory" and run_mode == "standard",
 		"health": current_health,
 		"max_health": maximum_health,
 		"xp": xp,

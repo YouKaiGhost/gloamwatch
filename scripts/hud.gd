@@ -5,6 +5,7 @@ signal start_pressed
 signal pause_pressed
 signal resume_pressed
 signal restart_pressed
+signal continue_pressed
 signal menu_pressed
 signal upgrade_chosen(index: int)
 signal music_toggled
@@ -71,6 +72,8 @@ func _activate(button_id: String) -> void:
 			resume_pressed.emit()
 		"restart", "play_again":
 			restart_pressed.emit()
+		"continue":
+			continue_pressed.emit()
 		"menu":
 			menu_pressed.emit()
 		"language":
@@ -174,11 +177,14 @@ func _draw_game_hud(size: Vector2) -> void:
 			heart_center + Vector2(0, 11)
 		]), heart_color)
 
-	var timer_text := _format_time(maxf(0.0, float(data.get("duration", 300.0)) - float(data.get("elapsed", 0.0))))
+	var endless := bool(data.get("endless", false))
+	var elapsed := float(data.get("elapsed", 0.0))
+	var timer_text := _format_time(elapsed) if endless else _format_time(maxf(0.0, float(data.get("duration", 300.0)) - elapsed))
 	_text(timer_text, Vector2(size.x * 0.5, 43), 31, Color("#fff0bd"), true)
-	_text(_tr("直到黎明", "UNTIL DAWN"), Vector2(size.x * 0.5, 64), 10, Color("#8ea59c"), true)
+	_text(_tr("无尽守夜", "BEYOND DAWN") if endless else _tr("直到黎明", "UNTIL DAWN"),
+			Vector2(size.x * 0.5, 64), 10, Color("#8ea59c") if not endless else Color("#8fd9cf"), true)
 	var progress_width := 280.0
-	var progress := clampf(float(data.get("elapsed", 0.0)) / maxf(1.0, float(data.get("duration", 300.0))), 0.0, 1.0)
+	var progress := 1.0 if endless else clampf(elapsed / maxf(1.0, float(data.get("duration", 300.0))), 0.0, 1.0)
 	_progress(Rect2(size.x * 0.5 - progress_width * 0.5, 75, progress_width, 3), progress,
 			Color("#e9bd73"), Color(0.55, 0.62, 0.56, 0.18))
 
@@ -363,10 +369,12 @@ func _draw_end_card(size: Vector2, won: bool) -> void:
 	var panel := Rect2(center_x - 264, size.y * 0.5 - 245, 528, 490)
 	_panel(panel, Color(0.025, 0.061, 0.077, 0.97),
 			Color(0.77, 0.66, 0.43, 0.4) if won else Color(0.63, 0.38, 0.43, 0.42))
+	var can_continue := won and bool(data.get("can_continue", false))
 	_text(_tr("黎明来了", "DAWN HAS COME") if won else _tr("灯火熄灭", "THE LIGHT WENT OUT"),
 			Vector2(center_x, panel.position.y + 83), 31,
 			Color("#f2d394") if won else Color("#e49b91"), true)
-	_text(_tr("海雾退去，岸上又有了路。", "The fog recedes. The shore remembers the way."),
+	_text(_tr("海雾退去。仍有余烬未熄……", "The fog recedes. Some embers still burn...")
+			if can_continue else _tr("海雾退去，岸上又有了路。", "The fog recedes. The shore remembers the way."),
 			Vector2(center_x, panel.position.y + 119), 13, Color("#adbbb0"), true)
 	_text(_tr("守夜时长", "TIME HELD"), Vector2(center_x - 98, panel.position.y + 177), 11, Color("#80958b"), true)
 	_text(_format_time(float(data.get("elapsed", 0.0))), Vector2(center_x + 83, panel.position.y + 177),
@@ -383,10 +391,18 @@ func _draw_end_card(size: Vector2, won: bool) -> void:
 			11, Color("#80958b"), true)
 	_text("%06d" % int(data.get("best_score", 0)), Vector2(center_x + 83, panel.position.y + 299),
 			15, Color("#d9c89d"), true)
-	_button(Rect2(center_x - 137, panel.position.y + 346, 274, 48),
-			_tr("再守一夜", "KEEP WATCH AGAIN"), "play_again", true)
-	_button(Rect2(center_x - 137, panel.position.y + 406, 274, 39),
-			_tr("返回主菜单", "RETURN TO TITLE"), "menu", false, 11)
+	if can_continue:
+		_button(Rect2(center_x - 137, panel.position.y + 342, 274, 42),
+				_tr("继续守夜 · 无尽", "BEYOND DAWN"), "continue", true, 12)
+		_button(Rect2(center_x - 137, panel.position.y + 392, 274, 35),
+				_tr("再守一夜", "KEEP WATCH AGAIN"), "play_again", false, 11)
+		_button(Rect2(center_x - 137, panel.position.y + 435, 274, 33),
+				_tr("返回主菜单", "RETURN TO TITLE"), "menu", false, 10)
+	else:
+		_button(Rect2(center_x - 137, panel.position.y + 346, 274, 48),
+				_tr("再守一夜", "KEEP WATCH AGAIN"), "play_again", true)
+		_button(Rect2(center_x - 137, panel.position.y + 406, 274, 39),
+				_tr("返回主菜单", "RETURN TO TITLE"), "menu", false, 11)
 
 
 func _button(rect: Rect2, label: String, button_id: String, accent: bool = false, font_size: int = 14) -> void:

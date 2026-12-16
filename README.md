@@ -28,6 +28,7 @@ Open `project.godot` in **Godot 4.8** and press **F6** (or F5 to run the project
 | `1` / `2` / `3` | Choose an upgrade |
 | `L` | Toggle Chinese / English |
 | `M` | Toggle music |
+| `C` | Continue into Beyond Dawn endless mode after victory |
 | `F11` | Toggle fullscreen |
 
 Lantern bolts automatically seek the nearest shadow; hold **Shift** and point at a shade to prioritize it. Gather the amber embers they leave behind, choose a new blessing each time you level up, and survive the five-minute watch. The Drowned arrives in the final stretch.
@@ -36,6 +37,7 @@ Lantern bolts automatically seek the nearest shadow; hold **Shift** and point at
 
 - **A complete run loop:** title screen, five-minute survival run, level-up drafts, pause, defeat and dawn screens.
 - **Evasive Shade Step:** press `E` for a short invulnerable dash through charges and volleys.
+- **Beyond Dawn endless mode:** after earning victory, keep going past minute five for a rising tide, more bosses, and an extended best score.
 - **Eight stackable upgrades:** stronger and faster bolts, extra pierce, more range, speed, health, a wider pulse, and orbiting embers.
 - **Two one-time evolutions:** build into Solar Lance or Cinder Crown by combining upgrade ranks.
 - **Four tide phases:** a readable opening, rising pressure, black-water surge, and the final boss stretch.

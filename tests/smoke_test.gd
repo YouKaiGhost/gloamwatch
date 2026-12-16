@@ -171,6 +171,26 @@ func _run() -> void:
 	game.call("_choose_upgrade", 0)
 	assert(game.world.player.orbit_crown, "Cinder Crown should evolve the orbiting embers.")
 	assert(game.world.player.pulse_damage == 4, "Cinder Crown should empower the pulse.")
+
+	game.call("_start_run")
+	game.run_time = 300.0
+	game._boss_spawned = true
+	game.call("_finish_run", true)
+	assert(game.state == "victory", "A standard run should end in victory at dawn.")
+	assert(bool(game.hud.data.get("can_continue", false)), "Victory should offer Beyond Dawn.")
+	game.call("_continue_endless")
+	assert(game.state == "playing", "Victory should allow continuing into endless mode.")
+	assert(game.run_mode == "endless", "Continuing past dawn should switch to endless mode.")
+	game.simulate_step(0.5)
+	assert(game.state == "playing" and game.run_time > 300.4,
+			"Endless mode should keep counting past five minutes.")
+	assert(is_equal_approx(game._next_boss_time, 375.0), "The next endless boss should be scheduled.")
+	game.run_time = 375.1
+	game.call("_update_spawning", 0.1)
+	assert(game.world.get_enemy_count_by_kind("drowned") >= 1,
+			"Endless mode should summon another Drowned boss.")
+	game.call("_finish_run", false)
+	assert(game.state == "game_over", "An endless run should still finish when the keeper falls.")
 	game.audio.shutdown()
 	root.remove_child(game)
 	game.free()
